@@ -48,6 +48,7 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 - Pickups are passive, active, Fishman style or single coils. Covers, coils, pole screws and rings: only what Bare Knuckle and Seymour Duncan sell.
 - A single coil at the neck can also sit diagonally, its treble end nearer the neck, as on Yildizian's own guitars.
 - A single knob sits midway between where volume and tone would be. There is a black knob without a line.
+- A blade switch has screws only on a pickguard or control plate. In bare wood it is held from behind: the owner took the two screws for stray dots.
 - The black burst goes over the California burst, so both can be used together.
 - Relic in three levels, light, medium and heavy, wears the whole guitar: finish, neck, fretboard, metal and plastic. Gloss lacquer cracks with it. "Cracked lacquer only" is just those cracks on a guitar that is otherwise new. Strings and frets stay new.
 - Cracked finish (crackle paint) is something else: only for opaque colours, on the front, the back and sides, or both, with a second colour under the cracks.

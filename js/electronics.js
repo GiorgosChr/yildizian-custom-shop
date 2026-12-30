@@ -293,8 +293,10 @@ function addSwitch(b, s, L, M) {
     b.add(hw, lathe([[2, -1], [1.6, 9]], 24), B); b.add(tip, lathe([[1.6, 6.4], [3.2, 6.4, .6], ...arc(1.1, 18.2, 3.65, -.14, PI / 2), [0, 21.95]], 40, .1), B); return;
   }
   const B = at(M, 0, 0, -18, { ry: LEAN });
-  for (const x of [-SCREWS, SCREWS]) oval(b, s, at(M, x), 2.7, x, L.plate && hw);
-  if (L.guard || L.plate) b.add(metal('steel', 'satin'), slab(rect(47, 9, 1), 1, { bevel: .1, holes: [slot(1.3, -14.6, 0, 14.6, 0)] }), at(M, 0, 0, -(L.plate ? PLATE : GUARD) - 1.1));      // the frame of the switch, which shows in the slot
+  if (L.guard || L.plate) {      // screws, and the frame of the switch, which shows in the slot. In bare wood it is held from behind
+    for (const x of [-SCREWS, SCREWS]) oval(b, s, at(M, x), 2.7, x, L.plate && hw);
+    b.add(metal('steel', 'satin'), slab(rect(47, 9, 1), 1, { bevel: .1, holes: [slot(1.3, -14.6, 0, 14.6, 0)] }), at(M, 0, 0, -(L.plate ? PLATE : GUARD) - 1.1));
+  }
   b.add(steel, box(5, 1, 24, .2), at(B, 0, 0, 20));
   // the round top hat of a Tele, or the tapered tip of a Strat
   b.add(tip, L.plate ? lathe([[1.4, .4], [4.9, .4], [5.5, 1], [6.1, 8.6], [6.1, 10.2], [5.6, 10.8], [4.9, 10.8], [4.6, 11.3], [0, 11.5]], 48, .3) : lathe([[1.4, .6], ...arc(1.35, 3.05, 3.05, -PI / 2, .2), ...arc(0, 12.5, 2.5, .2, PI / 2)], 40, .1), at(B, 0, 0, 25.5));
