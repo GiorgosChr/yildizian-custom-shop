@@ -45,6 +45,12 @@ for (const radius of ids('radius')) for (const frets of ids('frets')) { const L 
 // ---- a single knob sits midway between volume and tone ----
 for (const shape of ids('shape')) { const at = controls => layout(D.normalise({ ...model(shape), controls })).knobs, [v, t] = at('2'), [k, more] = at('1'); assert(!more); near(k.x, (v.x + t.x) / 2); near(k.Y, (v.Y + t.Y) / 2); }
 
+// ---- active and Fishman pickups come only in the sets their makers sell; another layout turns into the nearest one ----
+for (const [pu, sold] of [['active-humbuckers', 'sss ss>sss hss hsh>hh hh hs>hss h'], ['fishman-style', 'sss ss>sss hss hsh hh hs h']]) for (const [puLay, to = puLay] of sold.split(' ').map(x => x.split('>'))) assert.equal(D.normalise({ pu, puLay }).puLay, to, pu + ' ' + puLay);
+for (const pu of ['active-humbuckers', 'fishman-style']) assert.equal(D.normalise({ ...model('telecaster'), pu, puLay: 'sss' }).puLay, 'ss', pu + ': the set for a Tele');
+const covers = (id, s) => D.optsFor(D.GROUPS.find(g => g.id === id), D.normalise(s)).map(o => o.id).join(' ');
+assert.equal(covers('puSolid', { pu: 'active-humbuckers', puLay: 'hss' }), 'black white'); assert.equal(covers('puSolid', { pu: 'fishman-style', puLay: 'hh', fluence: 'classic' }), 'gold nickel black-nickel brushed-stainless'); assert.equal(covers('puSingle', { rods: 'rails' }), 'white parchment cream black');
+
 // ---- nothing overlaps: everything that sits in or on the body keeps its distance from the rest and from the edge ----
 const disc = (x, Y, r) => Array.from({ length: 24 }, (_, i) => [x + r * Math.cos(i * Math.PI / 12), Y + r * Math.sin(i * Math.PI / 12)]);
 const dense = o => o.flatMap((p, i) => { const q = o[(i + 1) % o.length], k = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.5) || 1; return Array.from({ length: k }, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
@@ -73,21 +79,23 @@ for (const head of ids('head')) for (const reverse of ids('reverse')) for (const
   if (!H.tilt) for (const t of L.strings) assert(H.posts[t.i].Y > L.nut.Y + 15, 'post before the nut');
 }
 // the logo lies on the headstock, clear of its edge, the tuners and the truss rod cover
-for (const head of ids('head')) for (const reverse of ids('reverse')) for (const hand of ids('hand')) {
-  setMirrored(hand === 'left-handed'); const s = D.normalise({ head, reverse, hand, bridge: 'floyd-rose-original' }), L = layout(s), H = L.head, cover = H.tilt && neck.trussCover(L), [w, x, y, slant] = neck.logoAt(s, H), a = Math.PI / 2 + slant, p = logo('yildizian', w).attributes.position;
-  for (let i = 0; i < p.count; i++) { const q = [x + p.getX(i) * Math.cos(a) - p.getY(i) * Math.sin(a), L.nut.Y + y + p.getX(i) * Math.sin(a) + p.getY(i) * Math.cos(a)]; assert(inside(H.outline, q) && away(H.outline, q) > 2, `${head} ${reverse}: logo over the edge`); for (const t of H.posts) assert(Math.hypot(t.x - q[0], t.Y - q[1]) > 7.5, `${head} ${reverse}: logo under a tuner`); if (cover) assert(!inside(cover, q) && away(cover, q) > 2, `${head} ${reverse}: logo under the truss rod cover`); }
+const strips = '5-piece-maple-ebony-rosewood-pinstriped';
+for (const wood of ['maple', strips]) for (const head of ids('head')) for (const reverse of ids('reverse')) for (const hand of ids('hand')) {
+  setMirrored(hand === 'left-handed'); const s = D.normalise({ neck: wood, head, reverse, hand, bridge: 'floyd-rose-original' }), L = layout(s), H = L.head, cover = H.tilt && neck.trussCover(L), [w, x, y, slant] = neck.logoAt(s, H), a = Math.PI / 2 + slant, p = logo('yildizian', w).attributes.position;
+  for (let i = 0; i < p.count; i++) { const q = [x + p.getX(i) * Math.cos(a) - p.getY(i) * Math.sin(a), L.nut.Y + y + p.getX(i) * Math.sin(a) + p.getY(i) * Math.cos(a)]; assert(inside(H.outline, q) && away(H.outline, q) > 2, `${head} ${reverse}: logo over the edge`); for (const t of H.posts) assert(Math.hypot(t.x - q[0], t.Y - q[1]) > 7.5, `${head} ${reverse}: logo under a tuner`); if (cover) assert(!inside(cover, q) && away(cover, q) > 2, `${head} ${reverse}: logo under the truss rod cover`); if (wood === strips) assert(Math.abs(q[0]) > 15.7, `${head} ${reverse}: logo on the dark strips`); }
 }
 // the deepest contours still leave wood between them
 for (const shape of ids('shape')) for (const edges of ids('edges')) {
   const s = D.normalise({ ...model(shape), armCut: 20, bellyCut: 28, edges, edgeSize: 12 }), { frame: F, rails: R } = bodySurface(s, layout(s));
   for (let i = 0; i < F.m; i++) assert(R.top.base(F.x[i], F.y[i]) - R.back.base(F.x[i], F.y[i]) - R.top.a[i] - R.back.a[i] > 3, `${shape}, ${edges} edges: the contours meet`);
 }
+const bridges = [...ids('bridge').map(id => [id, 'elevated']), ['floyd-rose-original', 'routed']];
 // the pickguard keeps clear of the bridge and lies on the body
-for (const shape of ['stratocaster', 'telecaster']) for (const bridge of ids('bridge')) for (const puLay of ids('puLay')) for (const pu of ['single-coils', 'passive-humbuckers']) {
-  const s = D.normalise({ ...model(shape), bridge, puLay, pu, guard: 'white-3-ply' }), L = layout(s), B = L.bridge, at = ': #' + D.encode(s); if (!L.guard) continue;
+for (const shape of ['stratocaster', 'telecaster']) for (const [bridge, floyd] of bridges) for (const puLay of ids('puLay')) for (const pu of ['single-coils', 'passive-humbuckers']) {
+  const s = D.normalise({ ...model(shape), bridge, floyd, puLay, pu, guard: 'white-3-ply' }), L = layout(s), B = L.bridge, at = ': #' + D.encode(s); if (!L.guard) continue;
   for (const p of dense(L.guard.outline)) { assert(inside(L.outline, p), 'pickguard over the edge' + at); assert(!(p[0] > -B.half[0] && p[0] < B.half[1] && p[1] < B.front && p[1] > -B.back), 'pickguard under the bridge' + at); }
 }
 let turn = 0; const next = id => { const o = ids(id); return o[(turn = turn * 5 + 7 & 4095) % o.length]; };
-for (const shape of ids('shape')) for (const bridge of ids('bridge')) for (const puLay of ids('puLay')) for (const pu of [puLay.match(/^s+$/) ? 'single-coils' : 'passive-humbuckers', 'fishman-style']) overlaps({ ...model(shape), bridge, puLay, pu, guard: next('guard'), controls: next('controls'), knob: next('knob'), switch: next('switch'), mini: next('mini'), jack: next('jack'), truss: next('truss'), frets: next('frets'), scale: next('scale'), joint: next('joint'), tremCover: next('tremCover'), neckSlant: next('neckSlant') });
+for (const shape of ids('shape')) for (const [bridge, floyd] of bridges) for (const puLay of ids('puLay')) for (const pu of [puLay.match(/^s+$/) ? 'single-coils' : 'passive-humbuckers', 'fishman-style']) overlaps({ ...model(shape), bridge, floyd, puLay, pu, fluence: next('fluence'), rods: next('rods'), mount: next('mount'), guard: next('guard'), controls: next('controls'), knob: next('knob'), switch: next('switch'), mini: next('mini'), jack: next('jack'), truss: next('truss'), frets: next('frets'), scale: next('scale'), joint: next('joint'), tremCover: next('tremCover'), neckSlant: next('neckSlant') });
 if (problems.size) { for (const [k, { v, s }] of problems) console.log(v < 0 ? 'overlap' : v.toFixed(1) + ' mm', k, '#' + D.encode(s)); assert.fail(problems.size + ' overlaps'); }
 console.log(`ok, ${builds} builds checked for overlaps`);

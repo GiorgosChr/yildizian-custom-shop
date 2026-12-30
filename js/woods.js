@@ -169,13 +169,14 @@ export function woodUniforms(ids) {
 
 // A finished wooden part: laminations, glue lines, stain, fretboard treatment, then the look of the finish
 const PART_GLSL = WOOD_GLSL + `
-uniform vec4 lam[3]; uniform float halfW, shift, coat, lit; uniform vec4 dye; uniform int mode;
+uniform vec4 lam[3]; uniform float halfW, shift, coat, lit, polish; uniform vec4 dye; uniform int mode;
 void bake(vec2 p){
-  float f = abs(p.x) / halfW, glue = 9., edges = 0.; int slot = 0;
-  for (int i = 0; i < 3; i++) if (lam[i].z > 0.) { if (f >= lam[i].x && f < lam[i].y) slot = i + 1; for (int j = 0; j < 2; j++) { float g = lam[i][j]; if (g > 0.) { glue = min(glue, abs(f - g) * halfW); edges += step(g, f); } } }
+  float f = abs(p.x) / halfW, glue = 9., edges = 0., black = -9.; int slot = 0;
+  for (int i = 0; i < 3; i++) if (lam[i].z > 0.) { if (f >= lam[i].x && f < lam[i].y) { slot = i + 1; if (lam[i].w > 0.) black = lam[i].w - abs(f - .5 * (lam[i].x + lam[i].y)) * halfW; } for (int j = 0; j < 2; j++) { float g = lam[i][j]; if (g > 0.) { glue = min(glue, abs(f - g) * halfW); edges += step(g, f); } } }
   vec3 c, n; float r, piece = lam[0].z > 0. && (edges > 0. || lam[0].x > 0.) ? edges * 2. + (edges > 0. ? step(0., p.x) : 0.) + 1. : 0.;
   wood(slot, vec3(p.x + shift + piece * 83., p.y + piece * 211., 0.), 1., c, n, r);
-  c *= 1. - .45 * smoothstep(.16, .04, glue);
+  c *= 1. - .45 * smoothstep(.16, .04, glue); c = mix(c, vec3(.012), smoothstep(-.07, .07, black));
+  if (f < polish) { r = .13; n = normalize(vec3(n.xy * .3, 1.)); }
   float l = dot(c, vec3(.3, .6, .1));
   float rel = l / dot(woodP[slot * ${ROWS}].rgb, vec3(.3, .6, .1));                                             // stain sinks in: grain and figure come out stronger
   if (dye.w > 0.) c = mix(c, dye.rgb * mix(.3, .95, smoothstep(0., .5, l / max(rel, .01))) * pow(rel, 1.7), dye.w);
@@ -192,10 +193,10 @@ const COATS = { raw: [0, {}], oil: [.7, { clearcoat: .15, clearcoatRoughness: .5
 // o: { region: [x0, Y0, w, h] in mm, finish: 'raw' | 'oil' | 'satin' | 'gloss', treat?: fretboard treatment id, half?: half width the stripes refer to, ppm?, shift?: mm across the board: 62 cathedral grain, 200 straight grain }
 // The geometry's uv must be the planar position in mm (u = x, v = Y). Cached: never dispose it.
 export function woodMaterial(spec, { region = [-60, -330, 120, 1300], finish = 'satin', treat = 'none', half = 34, ppm = 6, shift = 62 } = {}) {
-  const { wood: id, stripes = [] } = typeof spec === 'string' ? { wood: spec } : spec;
-  return keep('wood' + JSON.stringify([id, stripes, region, finish, treat, half, ppm, shift]), () => {
+  const { wood: id, stripes = [], polish = 0 } = typeof spec === 'string' ? { wood: spec } : spec;
+  return keep('wood' + JSON.stringify([id, stripes, polish, region, finish, treat, half, ppm, shift]), () => {
     const dyed = MODES[treat] ? null : TINTS.find(t => t.id === treat)?.c[0], [coat, look] = COATS[finish];
-    const b = bake({ region, ppm, key: 'wood part', frag: PART_GLSL, uniforms: { ...woodUniforms([id, ...stripes.map(s => s[0])]), halfW: half, shift: photos[id] ? 0 : shift, lit: 0, coat, mode: MODES[treat] || 0, dye: dyed ? new THREE.Vector4(...lin(dyed).toArray(), .93) : new THREE.Vector4(0, 0, 0, 0), lam: [0, 1, 2].map(i => stripes[i] ? new THREE.Vector4(stripes[i][1], stripes[i][2], 1, 0) : new THREE.Vector4()) } });
+    const b = bake({ region, ppm, key: 'wood part', frag: PART_GLSL, uniforms: { ...woodUniforms([id, ...stripes.map(s => s[0])]), halfW: half, polish, shift: photos[id] ? 0 : shift, lit: 0, coat, mode: MODES[treat] || 0, dye: dyed ? new THREE.Vector4(...lin(dyed).toArray(), .93) : new THREE.Vector4(0, 0, 0, 0), lam: [0, 1, 2].map(i => stripes[i] ? new THREE.Vector4(stripes[i][1], stripes[i][2], 1, stripes[i][3] || 0) : new THREE.Vector4()) } });
     for (const t of [b.color, b.normal, b.orm]) { t.repeat.set(1 / region[2], 1 / region[3]); t.offset.set(-region[0] / region[2], -region[1] / region[3]); }
     return new THREE.MeshPhysicalMaterial({ name: 'wood ' + id, map: b.color, normalMap: b.normal, roughnessMap: b.orm, ...look });
   });
@@ -204,5 +205,5 @@ export function woodMaterial(spec, { region = [-60, -330, 120, 1300], finish = '
 // Canvas thumbnail for an option ({ wood | id, stripes? })
 export function woodSwatch(o) {
   const id = o.wood || o.id, stripes = o.stripes || [];
-  return toCanvas(bake({ region: stripes.length || photos[id] && id.includes('stripe') ? [-33, 420, 66, 44] : [6, -70, 78, 52], ppm: 168 / 78, key: 'wood part', frag: PART_GLSL, uniforms: { ...woodUniforms([id, ...stripes.map(s => s[0])]), halfW: 26, shift: 0, lit: 1, coat: .6, mode: 0, dye: new THREE.Vector4(0, 0, 0, 0), lam: [0, 1, 2].map(i => stripes[i] ? new THREE.Vector4(stripes[i][1], stripes[i][2], 1, 0) : new THREE.Vector4()) } }));
+  return toCanvas(bake({ region: stripes.length || photos[id] && id.includes('stripe') ? [-33, 420, 66, 44] : [6, -70, 78, 52], ppm: 168 / 78, key: 'wood part', frag: PART_GLSL, uniforms: { ...woodUniforms([id, ...stripes.map(s => s[0])]), halfW: 26, polish: 0, shift: 0, lit: 1, coat: .6, mode: 0, dye: new THREE.Vector4(0, 0, 0, 0), lam: [0, 1, 2].map(i => stripes[i] ? new THREE.Vector4(stripes[i][1], stripes[i][2], 1, stripes[i][3] || 0) : new THREE.Vector4()) } }));
 }

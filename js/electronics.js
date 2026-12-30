@@ -7,7 +7,7 @@ import { woodMaterial } from './woods.js';
 import { bodyMaterials, FINISH_KEYS } from './finish.js';      // the rear cover can match the body
 import { metal, plastic, cavity, F0 } from './materials.js';
 import { slab, rect, circle, slot, box, lathe, knurled, spring, loft, place, batch, remap, refine, rounded, warp, join } from './parts.js';
-export const deps = [...new Set([...FINISH_KEYS, 'shape', 'guard', 'bridge', 'truss', 'frets', 'scale', 'radius', 'hand', 'edges', 'edgeSize', 'neckSlant', 'pu', 'puLay', 'puCover', 'puMetal', 'bobOut', 'bobIn', 'poles', 'poleCol', 'puSolid', 'puSingle', 'rods', 'aged', 'mount', 'controls', 'knob', 'switch', 'tipCol', 'mini', 'jack', 'hw', 'cover'])];
+export const deps = [...new Set([...FINISH_KEYS, 'shape', 'guard', 'bridge', 'floyd', 'truss', 'frets', 'scale', 'radius', 'hand', 'edges', 'edgeSize', 'neckSlant', 'pu', 'puLay', 'fluence', 'puCover', 'puMetal', 'bobOut', 'bobIn', 'puCore', 'poles', 'poleCol', 'puSolid', 'puSingle', 'rods', 'aged', 'mount', 'controls', 'knob', 'switch', 'tipCol', 'mini', 'jack', 'hw', 'cover'])];
 const { PI, sin, cos, sqrt, hypot, abs, min, max } = Math, TAU = PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- helpers ----
@@ -137,17 +137,17 @@ const weave = () => baked('gold mesh', [0, 0, 1.3, 1.3], 100, `void bake(vec2 p)
   if (x || y) { outColor = g * (on ? 1. - .5 * l * l : .4) * (1. - .45 * t * t); outNormal = normalize(vec3(along ? vec2(t * .9, on ? l : 0.) : vec2(on ? l : 0., t * .9), 1.)) * .5 + .5; outOrm = vec3(1., .34, 1.); } }`, { wrap: THREE.RepeatWrapping });
 // Ribbed cloth tape: fine ribs across the band
 const tape = () => baked('coil tape', [0, 0, 6, 3], 40, 'void bake(vec2 p){ float r = p.x * 6.28318 / .3, k = .8 + .4 * h2(vec2(floor(p.x / .3), 3.)).x; outNormal = normalize(vec3(sin(r) * .55 * k, sin(p.y * 6.28318 / .5) * .12, 1.)) * .5 + .5; outColor = vec3(.013) * (.6 + .4 * cos(r)) * k; outOrm = vec3(1., .55, 0.); }', { wrap: THREE.RepeatWrapping });
-// Satin cover with fine machined lines along the pickup
-const lined = color => baked('lined ' + color, [0, 0, 2.48, 2.48], 52, 'void bake(vec2 p){ float t = p.y / .62 * 6.28318, c = cos(t); outColor = vec3(1. - .55 * smoothstep(.2, 1., c)); outNormal = normalize(vec3(0., sin(t) * .3, 1.)) * .5 + .5; outOrm = vec3(1., .4 + .15 * c, 0.); }', { wrap: THREE.RepeatWrapping, color });
 const led = () => once('led', () => new THREE.MeshPhysicalMaterial({ name: 'led', color: '#5a0704', emissive: '#ff0a02', emissiveIntensity: .9, roughness: .4 }));
 
 // ---- pickups. Local frame: x along the pickup, y to the neck, z = 0 at its top face ----
 const ROW = 8.85;                                              // from the middle of a humbucker to its rows of poles
+const shutUp = s => /^(active|fishman)/.test(s.pu), HARD = /^(black|white|red)$/;      // pickups that come closed as sets; covers of plastic, the others are plated
 // hang: what holds it: the pickguard, a ring, the bridge plate of a Tele or the body
 function pickup(s, L, p) {
-  const twin = p.kind === 'humbucker', style = p.tele ? 'tele ' + p.role : !twin ? 'single' : s.pu !== 'passive-humbuckers' ? 'sealed' : s.puCover, open = style === 'uncovered-open-coils', span = (L.n - 1) * 10.3;
+  const twin = p.kind === 'humbucker', shut = shutUp(s), small = !twin && !shut && s.rods !== 'magnet-rods';      // small: a humbucker in the size of a single coil
+  const style = p.tele && !(small && p.role === 'neck') ? 'tele ' + p.role : !twin ? 'single' : !shut ? s.puCover : s.pu === 'fishman-style' ? s.fluence : 'active', core = style.startsWith('open-core'), open = core || style === 'uncovered-open-coils', span = (L.n - 1) * 10.3;
   const [len, wid, r] = { 'tele neck': [66, 14.4, 7.2], 'tele bridge': [73, 21, 10.5] }[style] || (open ? [span + 17.4, 35.1, 3.2] : twin ? [span + 18.8, 38.2, 3.2] : [span + 18.6, 17.8, 8.9]);
-  return { ...p, twin, style, open, span, len, wid, r, hang: style === 'tele bridge' ? 'plate' : L.guard ? 'guard' : s.mount === 'direct-mount' ? 'body' : 'ring' };
+  return { ...p, twin, shut, small, core, style, open, span, len, wid, r, hang: style === 'tele bridge' ? 'plate' : L.guard ? 'guard' : s.mount === 'direct-mount' ? 'body' : 'ring' };
 }
 const opening = ({ len, wid, r }, gap) => rect(len + 2 * gap, wid + 2 * gap, r + gap);
 // Cavity: tight around the pickup, with a round well for the mounting screw at each end when it is screwed to the body
@@ -164,8 +164,9 @@ function under(L, p, gap) {
 }
 // Positions under the strings along a row at distance c from the pickup's centre line
 const poleX = (L, p, c) => L.strings.map(t => { let x = 0; for (let i = 0; i < 3; i++) x = (t.at(p.Y + x * sin(p.angle) + c * cos(p.angle))[0] - p.x + c * sin(p.angle)) / cos(p.angle); return x; });
-const PLATED = { 'brushed-nickel': ['nickel', 'brushed'], black: ['black', 'satin'], 'black-nickel': ['blacknickel', 'polished'], 'black-chrome': ['black', 'polished'], 'white-powder-coat': ['white', 'satin'] };
+const PLATED = { 'brushed-nickel': ['nickel', 'brushed'], 'brushed-stainless': ['#85837f', 'brushed'], 'brushed-black-nickel': ['blacknickel', 'brushed'], black: ['black', 'satin'], 'black-nickel': ['blacknickel', 'polished'], 'black-chrome': ['black', 'polished'], 'white-powder-coat': ['white', 'satin'] };
 const cover = (o, old, p) => o.tex || old || o.id.startsWith('raw') ? film(o.id.startsWith('raw') ? { id: 'raw-nickel' } : o, old, p) : o.id === 'eliminator-red' ? plastic('#a5121a', { gloss: .8, coat: 1 }) : metal(...PLATED[o.id] || [o.id, 'polished']);
+const plated = o => metal(...PLATED[o.id] || [o.id, 'polished']);
 const yellowed = hex => { const c = new THREE.Color(hex); return '#' + c.lerp(new THREE.Color('#94702c'), .05 + .17 * max(c.r, c.g, c.b)).getHexString(); };
 // Openings of a cover: a slot over each row of poles, one window, or a slot under every string
 const openings = (L, { style, span }) => style === 'radiator' ? [1, -1].map(e => slot(12.4, .5 - span / 2, e * ROW, span / 2 - .5, e * ROW, 14)) : style === 'tv' ? [rect(span + 9, 27.4, 3.4)] : style === 'mesh' ? L.strings.map((_, i) => slot(5, i * 10.3 - span / 2, -11, i * 10.3 - span / 2, 11, 10)) : [];
@@ -175,48 +176,65 @@ const poleHalf = () => once('pole', () => {
   return remap(loft([0, .25, .5, .7, .85, .95, 1].map(t => g + (R - g) * t), y => { const X = sqrt(max(1e-6, R * R - y * y)); return [[X, -.6, 1, 0], [X, z(X, y), 1, 0], ...Array.from({ length: 11 }, (_, i) => { const x = X * cos(i / 10 * PI); return [x, z(x, y), .55 * x / (R * R) / ((z(x, y) - .28) / .6), 1]; }), [-X, z(X, y), -1, 0], [-X, -.6, -1, 0]]; }), (x, y) => [x, y]);
 });
 function poleScrew(b, mat, M) { for (const rz of [0, PI]) b.add(mat, poleHalf(), at(M, 0, 0, 0, { rz })); b.add(mat, lathe([[2.3, -.12], [0, -.12]], 24), M); }
-// Engraved line of the slotted cover: straight, a smooth step up, straight again
-function stepLine(len, w = .45) {
-  const p = fillet([[2.6 - .42 * len, -7.8, 0], [-5.5, -7.8, 7], [3, 7.8, 7], [.4 * len, 7.8, 0]], 8), side = e => p.map(([x, y], i) => { const a = p[max(0, i - 1)], c = p[min(p.length - 1, i + 1)], l = hypot(c[0] - a[0], c[1] - a[1]); return [x + e * w * (c[1] - a[1]) / l, y - e * w * (c[0] - a[0]) / l]; });
+// Engraved line on Fishman's pickups, from x0 to x1: straight, a smooth step of height h round (x, y), straight again. w: half its width
+function stepLine(x0, x1, x, y, h, w = .4) {
+  const d = h / 2.8, p = fillet([[x0, y - h / 2, 0], [x - d, y - h / 2, .36 * h], [x + d, y + h / 2, .36 * h], [x1, y + h / 2, 0]], 8), side = e => p.map(([x, y], i) => { const a = p[max(0, i - 1)], c = p[min(p.length - 1, i + 1)], l = hypot(c[0] - a[0], c[1] - a[1]); return [x + e * w * (c[1] - a[1]) / l, y - e * w * (c[0] - a[0]) / l]; });
   return [...side(1), ...side(-1).reverse()];
+}
+// Outline of two coils side by side in the size of one: two round ends on each side
+function lobes(len, wid) {
+  const r = .275 * wid, x = len / 2 - r, y = wid / 2 - r, a = Math.asin(y / r), arc = (cx, cy, u, v) => Array.from({ length: 13 }, (_, i) => [cx + r * cos(u + (v - u) * i / 12), cy + r * sin(u + (v - u) * i / 12)]);
+  return [...arc(x, -y, -PI / 2, a), ...arc(x, y, -a, PI / 2), ...arc(-x, y, PI / 2, PI + a), ...arc(-x, -y, PI - a, 1.5 * PI)];
 }
 const plateTop = s => /6-saddles/.test(s.bridge) ? 2.4 : 1.4;      // of a Tele bridge
 function addPickup(b, s, L, p, surf) {
-  const { len, wid, span, twin, style, open, hang } = p, deck = style === 'tele bridge', M = deck ? place(p.x, p.Y, plateTop(s) + 4.2, { rz: p.angle }) : seat(under(L, p, p.role === 'neck' ? 3.3 : 2.8), p.x, p.Y, p.angle), hw = metal(s.hw, 'polished'), black = plastic('#101012', { gloss: .7 }), nickel = metal('nickel', 'brushed'), out = p.role === 'bridge' ? -1 : 1;
+  const { len, wid, span, twin, shut, small, core, style, open, hang } = p, fishman = s.pu === 'fishman-style', deck = style === 'tele bridge', M = deck ? place(p.x, p.Y, plateTop(s) + 4.2, { rz: p.angle }) : seat(under(L, p, p.role === 'neck' ? 3.3 : 2.8), p.x, p.Y, p.angle), hw = metal(s.hw, 'polished'), black = plastic('#101012', { gloss: .7 }), nickel = metal('nickel', 'brushed'), out = p.role === 'bridge' ? -1 : 1;
   const old = o => s.aged === 'aged' && !!o.age, vinyl = (o, gloss) => old(o) ? plastic(yellowed(o.c[0]), { gloss: gloss - .32 }) : plastic(o.c[0], { gloss });
   // g: a shape d high, its top at z and its middle at y. Patterns carry on over the edges and from bobbin to bobbin
   const put = (mat, g, d, z = 0, y = 0) => b.add(mat, remap(g, (x, v, h, nx, ny) => [x + nx * (d - h), v + y + ny * (d - h)]), at(M, 0, y, z - d)), dark = (r, x, y, z = 0) => b.add(cavity(), lathe([[r, .02], [0, .02]], 24), at(M, x, y, z));
-  const coils = open || style === 'radiator' || style === 'tv', top = coils && !open ? -1 : 0, rail = open ? s.poles === 'rails' : !twin && s.rods === 'rails';
+  const coils = open || style === 'radiator' || style === 'tv', top = coils && !open ? -1 : 0, rail = open && !core && s.poles === 'rails', bobbin = e => { if (!core) return opt(s, e === out ? 'bobOut' : 'bobIn'); const { c } = opt(s, 'puCore'); return { c: [c[+(e !== out)] || c[0]] }; };
+  const groove = (hex, g, z, y = 0) => b.add(plastic('#' + new THREE.Color(hex).multiplyScalar(.3).getHexString(), { gloss: .3 }), g, at(M, 0, y, z)), gap = L.n % 2 ? 15.45 : 10.3;      // the floor under engraved lines; between which poles they step up
+  const ROW2 = .245 * wid, rows2 = { rails: [[1, 'rail'], [-1, 'rail']], screws: [[1, 'screw'], [-1, 'screw']], split: [[1, 'screw', i => i > 2], [-1, 'screw', i => i < 3]], hex: [[out, 'screw'], [-out, 'bolt']] }[s.rods]?.map(([e, ...k]) => [e * ROW2, ...k]);
+  const face = small ? lobes(len, wid) : rect(len, wid, p.r), slots = small && s.rods === 'rails' ? rows2.map(([y]) => slot(2, -span / 2 - 4.6, y, span / 2 + 4.6, y)) : [];
   if (coils) for (const e of [1, -1]) {                        // bobbins, one half millimetre behind the openings of a cover
-    const c = e * ROW, o = opt(s, e === out ? 'bobOut' : 'bobIn'), mat = o.tex ? film(o, false, p) : vinyl(o, .86), x = poleX(L, p, c), coil = w => slot(w, -span / 2, 0, span / 2, 0, 22);
-    put(mat, slab(coil(17.4), 1.7, { bevel: [.5, .7], seg: 4 }), 1.7, top, c); if (!rail) for (const k of [0, L.n - 2]) dark(.6, (x[k] + x[k + 1]) / 2, c, top);
+    const c = e * ROW, o = bobbin(e), marked = core && e < 0, mat = o.tex ? film(o, false, p) : vinyl(o, .86), x = poleX(L, p, c), coil = w => slot(w, -span / 2, 0, span / 2, 0, 22);
+    put(mat, slab(coil(17.4), 1.7, { bevel: [.5, .7], seg: 4, holes: marked ? [stepLine(-span / 2 - 3.8, span / 2 + 4.4, gap, -.4, 12)] : [], inner: [0, .1] }), 1.7, top, c); if (marked) groove(o.c[0], slab(coil(15.4), .1, { bevel: 0 }), -.6, c); if (!rail && !core) for (const k of [0, L.n - 2]) dark(.6, (x[k] + x[k + 1]) / 2, c, top);
     if (open) { put(mat, slab(coil(17.4), 1.6, { bevel: .5 }), 1.6, -7.8, c); b.add(cavity(), slab(coil(15), 6.3, { bevel: 0 }), at(M, 0, c, -7.9)); }
   }
   if (open) {                                                  // one band of cloth tape around both coils, steel base
-    b.add(tape(), slab(rect(len - 1.4, wid - 1.4, 8), 6.2, { bevel: 0, holes: [rect(len - 2.6, wid - 2.6, 7.4)] }), at(M, 0, 0, -7.85)); b.add(black, slab(rect(len - 9, 30, 1), 3.6, { bevel: .2 }), at(M, 0, 0, -13)); b.add(nickel, slab(rect(len + .5, 36.8, 3.2), 1, { bevel: .2 }), at(M, 0, 0, -13.9));
-  } else if (style === 'sealed') {
-    const id = s.puSolid, box = slab(rect(len, wid, 3.2), 14.55, { bevel: [0, .7], seg: 4 });
-    if (s.pu === 'fishman-style') {                            // satin plate with engraved lines on a housing
-      const m = id === 'black' ? null : metal(id === 'black-chrome' ? 'black' : id, 'brushed'); b.add(m || black, box, at(M, 0, 0, -15));
-      b.add(m || lined('#1d1d20'), slab(rect(len - 1.5, wid - 1.5, 2.5), .55, { bevel: [0, .14], holes: [stepLine(len), circle(1.3, -.42 * len, -7.8)] }), at(M, 0, 0, -.55));
-    } else put(id === 'black' ? plastic('#141416', { gloss: .5, coat: .35 }) : metal(id === 'black-chrome' ? 'black' : id, 'polished'), slab(rect(len, wid, p.r), 15, { bevel: [0, id === 'black' ? 1.9 : 1.6], seg: 6 }), 15);
+    b.add(tape(), slab(rect(len - 1.4, wid - 1.4, 8), 6.2, { bevel: 0, holes: [rect(len - 2.6, wid - 2.6, 7.4)] }), at(M, 0, 0, -7.85)); b.add(black, slab(rect(len - 9, 30, 1), 3.6, { bevel: .2 }), at(M, 0, 0, -13)); b.add(core ? black : nickel, slab(rect(len + .5, 36.8, 3.2), 1, { bevel: .2 }), at(M, 0, 0, -13.9));
+  } else if (style === 'active') {
+    const o = opt(s, 'puSolid'), hard = HARD.test(o.id); put(hard ? plastic(o.c[0], { gloss: .5, coat: .35 }) : plated(o), slab(face, 15, { bevel: [0, hard ? 1.9 : 1.6], seg: 6 }), 15);
+  } else if (style === 'modern' || style === 'classic') {      // plastic with a fine grain, or a metal cap on a black housing; the Classic with a row of screws
+    const o = opt(s, 'puSolid'), hard = HARD.test(o.id), t = hard ? 15 : 6.5, old = style === 'classic', x = len / 2 - 1.6, line = old ? stepLine(-x, x, -19.5, 8, 14.4).map(q => q.map(v => -out * v)) : stepLine(-x, x, 0, 0, 16.7);
+    put(hard ? plastic(o.c[0], { gloss: .4 }) : plated(o), slab(rect(len, wid, 3.6), t, { bevel: [0, 1], inner: [0, .1], holes: [line, ...old ? poleX(L, p, out * ROW).map(x => circle(2.95, x, out * ROW)) : []], seg: 5 }), t); groove(hard ? o.c[0] : '#38342f', slab(rect(len - 2, wid - 2, 3), .1, { bevel: 0 }), old ? -1 : -.6);
+    if (!hard) b.add(plastic('#131315', { gloss: .4 }), slab(rect(len - .3, wid - .3, 3.5), 8.6, { bevel: 0 }), at(M, 0, 0, -15));
   } else if (twin) {
     const o = opt(s, 'puMetal'); put(cover(o, old(o), p), slab(rect(len, wid, p.r), 15, { bevel: [0, 1.6], inner: [0, .22], holes: openings(L, p), seg: 6 }), 15);
     if (style === 'mesh') b.add(/gold/.test(o.id) ? weave() : shell('tortoise'), slab(rect(len - 4, wid - 4, 2), .4, { bevel: 0 }), at(M, 0, 0, -1.2));
-  } else if (style === 'tele neck') b.add(hw, slab(rect(len, wid, p.r), 15, { bevel: [0, 1.8], seg: 7 }), at(M, 0, 0, -15));
+  } else if (style === 'tele neck') b.add(!shut ? hw : fishman ? metal('chrome', 'polished') : plastic('#17171a', { gloss: .5, coat: .35 }), slab(face, 15, { bevel: [0, 1.8], seg: 7 }), at(M, 0, 0, -15));
   else if (deck) {                                             // flat bobbin over a coil wrapped in cord, held by three screws in the bridge plate
-    put(vinyl(opt(s, 'puSingle'), .5), slab(rect(len, wid, p.r), 2.4, { bevel: [.3, .3], holes: [circle(1.7)] }), 2.4); b.add(tape(), slab(rect(len - 5, wid - 5, 8), 12, { bevel: 0 }), at(M, 0, 0, -14.4)); b.add(cavity(), slab(rect(len + 2.4, wid + 2.4, 12), .25, { bevel: 0 }), place(p.x, p.Y, .05, { rz: p.angle }));      // the last one: the dark gap in the plate
+    put(shut ? plastic('#17171a', { gloss: .5, coat: .35 }) : vinyl(opt(s, 'puSingle'), .5), slab(face, 2.4, { bevel: [.3, .3], holes: slots.length ? slots : small || shut ? [] : [circle(1.7)], inner: [0, .15] }), 2.4); b.add(tape(), slab(rect(len - 5, wid - 5, 8), 12, { bevel: 0 }), at(M, 0, 0, -14.4)); b.add(cavity(), slab(rect(len + 2.4, wid + 2.4, 12), .25, { bevel: 0 }), place(p.x, p.Y, .05, { rz: p.angle }));      // the last one: the dark gap in the plate
     for (const [x, y] of [[0, 14.9], [-22.3, -14.9], [22.3, -14.9]]) oval(b, s, at(M, x, y, -4.2), 3, x);
-  } else put(vinyl(opt(s, 'puSingle'), .62), slab(rect(len, wid, p.r), 15, { bevel: [0, 1.4], seg: 6 }), 15);
+  } else {
+    const x = len / 2 - 5.4, o = opt(s, shut && !fishman && /h/.test(s.puLay) ? 'puSolid' : 'puSingle'), line = shut && fishman; put(shut ? plastic(o.c[0], { gloss: .5, coat: .35 }) : vinyl(o, .62), slab(face, 15, { bevel: [0, small ? .9 : 1.4], seg: 6, holes: line ? [stepLine(-x, x, gap, 0, 12)] : slots, inner: [0, .1] }), 15);
+    if (line) groove(o.c[0], slab(rect(len - 3, wid - 3, 7.4), .1, { bevel: 0 }), -.6);
+  }
   // poles: rows at c from the middle
-  const rows = style === 'tele neck' ? [] : !twin ? rail ? [[4.3, 'rail'], [-4.3, 'rail']] : [[0, 'rod']] : style === 'sealed' || style === 'mesh' || s.poles === 'none' ? [] : s.poles === 'screws-and-slugs' ? [[out * ROW, 'screw'], ...style === 'covered' ? [] : [[-out * ROW, 'slug']]] : [1, -1].map(e => [e * ROW, { screws: 'screw', 'hex-bolts': 'bolt', rails: 'rail' }[s.poles]]);
-  const pole = !twin ? metal('steel', 'satin') : s.poleCol === 'burnt-chrome' ? burntPole() : metal(s.poleCol, 'polished');
-  for (const [c, kind] of rows) {
-    if (kind === 'rail') { b.add(!twin || s.poleCol === 'nickel' ? metal('steel', 'satin') : pole, slab(rect(span + 6, twin ? 2.6 : 1.8, .9), 2.2, { bevel: [0, .5] }), at(M, 0, c, -1.6)); continue; }
+  const rows = style === 'tele neck' || shut && !fishman || style === 'modern' ? [] : small ? rows2 : !twin ? [[0, 'rod']] : style === 'open-core-modern' ? [[ROW, 'rail'], [-ROW, 'rail']] : shut ? [[out * ROW, 'screw'], ...core ? [[-out * ROW, 'slug']] : []] : style === 'mesh' || s.poles === 'none' ? [] : s.poles === 'screws-and-slugs' ? [[out * ROW, 'screw'], ...style === 'covered' ? [] : [[-out * ROW, 'slug']]] : [1, -1].map(e => [e * ROW, { screws: 'screw', 'hex-bolts': 'bolt', rails: 'rail' }[s.poles]]);
+  const pole = small || style === 'open-core-classic' ? metal('nickel', 'polished') : !twin ? metal('steel', 'satin') : style === 'classic' ? s.puSolid.startsWith('brushed') ? metal('nickel', 'polished') : plated(opt(s, 'puSolid')) : s.poleCol === 'burnt-chrome' ? burntPole() : metal(...PLATED[s.poleCol] || [s.poleCol, 'polished']);
+  for (const [c, kind, which = () => true] of rows) {
+    if (kind === 'rail') {
+      if (small) b.add(metal('black', 'satin'), slab(slot(1.9, -span / 2 - 4.6, c, span / 2 + 4.6, c), 2, { bevel: 0 }), at(M, 0, 0, -2.3)); else if (core) b.add(pole, slab(slot(3.4, -span / 2, c, span / 2, c), 1.6, { bevel: [0, .12] }), at(M, 0, 0, -1.5));
+      else b.add(s.poleCol === 'nickel' ? metal('steel', 'satin') : pole, slab(rect(span + 6, 2.6, .9), 2.2, { bevel: [0, .5] }), at(M, 0, c, -1.6)); continue;
+    }
     poleX(L, p, c).forEach((x, i) => {
+      if (!which(i)) return;
+      if (small) { dark(2, x, c); return kind === 'bolt' ? b.screw(metal('black', 'satin'), at(M, x, c, .3, { rz: i * 2.4 }), 1.85, 'hex', 'set', 1.2) : poleScrew(b, pole, at(M, x, c, -.15, { rz: i * 2.4, s: [.76, .76, .76] })); }
+      if (style === 'classic') return poleScrew(b, pole, at(M, x, c, -.75, { rz: i * 2.4 }));
       dark(kind === 'rod' || kind === 'slug' ? 2.62 : 2.75, x, c, top); const at0 = (z, rz = i * 2.4) => at(M, x, c, z, { rz });
       if (kind === 'screw') return poleScrew(b, pole, at0(top ? top + .5 : -.05)); if (kind === 'bolt') return b.screw(pole, at0(top + (top ? 1.6 : 1.1)), 2.5, 'hex', 'cap', 1.7);
-      const h = twin ? .15 : deck ? .06 : [.5, .7, 1, 1.05, .45, .6][(i + 12 - L.n) % 6], brushed = twin && s.poleCol === 'nickel'; b.add(brushed ? nickel : pole, remap(lathe([[2.4, -1], [2.4, h], [0, h + .04]], 32, .22), (u, v) => brushed ? [Math.atan2(v, u) * 2, hypot(u, v)] : [u, v]), at0(top, 0));
+      const h = twin ? .15 : deck || shut ? .06 : [.5, .7, 1, 1.05, .45, .6][(i + 12 - L.n) % 6], brushed = twin && s.poleCol === 'nickel'; b.add(brushed ? nickel : pole, remap(lathe([[2.4, -1], [2.4, h], [0, h + .04]], 32, .22), (u, v) => brushed ? [Math.atan2(v, u) * 2, hypot(u, v)] : [u, v]), at0(top, 0));
     });
   }
   if (hang === 'guard') for (const e of [-1, 1]) { const [q] = turn(p, [[e * (len / 2 + (twin ? 4.8 : 3.5)), 0]]); oval(b, s, seat(surf.top, ...q, 0, 1, GUARD), 2.4, e); }
@@ -225,7 +243,7 @@ function addPickup(b, s, L, p, surf) {
     b.add(plastic(opt(s, 'mount').c[0], { gloss: .6 }), slab(bezel(p), h, { bevel: [0, 1], holes: [rect(len + 1.6, wid + 1.6, p.r + .8)], seg: 4 }), R);
     for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0]]) if (y || twin) oval(b, s, at(R, x * (w / 2 - 4), y * (d / 2 - 3.6), h), y ? 1.6 : 1.9, x + y);
   } else if (hang === 'body') for (const e of [-1, 1]) {        // feet bent down from the base (single coils: a fibre plate), with the mounting screw and its spring
-    const x = e * (len / 2 + 4.4), foot = twin && (style !== 'sealed' || s.puSolid !== 'black') ? nickel : black;
+    const x = e * (len / 2 + 4.4), foot = twin && !shut ? nickel : twin && !core && HARD.test(s.puSolid) ? plastic(opt(s, 'puSolid').c[0], { gloss: .4 }) : black;
     b.add(foot, slab([[-2, -6.4], [5, -6.4, 1.5], [8, -4, 1.5], [8, 4, 1.5], [5, 6.4, 1.5], [-2, 6.4]].map(([x, y, r]) => [len / 2 + x, y, r]), .9, { bevel: .15 }), at(M, 0, 0, -20, { rz: e < 0 ? PI : 0 })); if (twin) b.add(foot, box(.9, 12.8, 6.2, .3), at(M, e * (len / 2 - .2), 0, -16.9));
     b.screw(hw, at(M, x, 0, -17.6, { rz: e }), 2.4, 'phillips'); b.add(metal('steel'), spring(2.9, .6, 7, 4, 10), at(M, x, 0, -27));
   }

@@ -3,7 +3,7 @@
 import { opt, geometry, pickupKinds, rearRouted } from './data.js';
 import { SHAPES, GUARDS } from './shapes.js';
 import { headLayout, fillet, spline } from './head.js';
-export const BODY_T = 44, BOARD_Z = 10, BOARD_T = 6;                  // body thickness, fretboard surface height, fretboard thickness
+export const BODY_T = 44, BOARD_T = 6;                  // body thickness, fretboard thickness
 export const FRAME = { x0: -190, y0: -165, w: 380, h: 520 };          // region covered by the planar body textures
 export const INCH = 25.4;
 const WIRE = { w: 2.62, h: 1.22 }, GAUGES = [46, 36, 26, 17, 13, 10], LOW = [62, 46, 36, 26, 17, 13], HEEL = 187.4;   // medium jumbo wire; string gauges, also of a baritone; where the heel of a Strat or Tele neck ends
@@ -26,6 +26,7 @@ const closed = (P, step = 4) => { const a = P[0], z = P.at(-1), m = [(a[0] + z[0
 
 export function layout(s) {
   const g = geometry(s), { n } = g, spot = SPOTS[s.shape], tele = s.shape === 'telecaster';
+  const BOARD_Z = 10 - (g.bridge.sunk || 0);                               // height of the fretboard: lower with a bridge in a recess
   const Yn = g.scale, halfAt = Y => g.edge(-Y);                          // nut position; half width of the fretboard
   const fretAt = f => -g.fretY(f), endAt = () => Math.min(fretAt(g.frets) - 5, HEEL), end = endAt();      // fretAt(f): Y of a fret (0 is the nut); end: where the fretboard ends, on a baritone with 22 frets well after the last one
   // Radius of the fretboard at Y: a compound one grows evenly from the nut to the end, and on to the bridge. boardZ: height of the fretboard at (x, Y)
@@ -45,10 +46,10 @@ export function layout(s) {
   const Yneck = Math.min(end - (kinds[0] === 'humbucker' ? 20.3 : 13) - 36 * Math.sin(turn) - (s.truss === 'wheel' ? 13 : 0), spot.neck[kinds[0]] ?? 158);      // a wheel on the truss rod needs room
   const slant = kinds[2] === 'single' && (br.tele || s.shape !== 'rg') ? spot.bridgePu[1] : 0, Yb = br.tele ? spot.bridgePu[0] : Math.max(kinds[2] === 'single' ? spot.bridgePu[0] : 44, br.front + deep(kinds[2]) + 3 + 26 * Math.sin(Math.abs(slant)));
   const pickups = [['neck', Yneck, turn, 4.85], ['middle', kinds[0] === 'single' && kinds[2] === 'single' ? spot.middle : (Yneck - deep(kinds[0]) + Yb + deep(kinds[2])) / 2, 0, 5.05], ['bridge', Yb, slant, 5.2]]
-    .map(([role, Y, angle, sp], i) => kinds[i] && { role, kind: kinds[i], x: 0, Y, angle, half: (n - 1) * sp, tele: tele && kinds[i] === 'single' && role !== 'middle' && (role === 'neck' || !!br.tele) }).filter(Boolean);
+    .map(([role, Y, angle, sp], i) => kinds[i] && { role, kind: kinds[i], x: 0, Y, angle, half: (n - 1) * sp, tele: tele && kinds[i] === 'single' && role !== 'middle' && (s.puLay === 'ss' || !/^(active|fishman)/.test(s.pu)) && (role === 'neck' || !!br.tele) }).filter(Boolean);
 
   // controls
-  const k = opt(s, 'controls').k, K = spot.knobs, knobs = (k === 1 ? [K[0].map((v, i) => (v + K[1][i]) / 2)] : K.slice(0, k)).map(([x, Y]) => ({ x, Y })), sw = { type: s.switch, x: spot.sw[0], Y: spot.sw[1], angle: spot.sw[2] };
+  const k = opt(s, 'controls').k, K = br.sunk && s.shape === 'stratocaster' ? [[61.5, 34], ...spot.knobs.slice(1)] : spot.knobs, knobs = (k === 1 ? [K[0].map((v, i) => (v + K[1][i]) / 2)] : K.slice(0, k)).map(([x, Y]) => ({ x, Y })), sw = { type: s.switch, x: spot.sw[0], Y: spot.sw[1], angle: spot.sw[2] };
   const minis = spot.minis.slice(0, opt(s, 'mini').k).map(([x, Y]) => ({ x, Y }));
   // metal plate under the controls of a Tele
   const plate = tele ? { x: 93, Y: -8.5, half: 16.8, long: 80.5, screws: [[92.7, 67.5], [93.3, -83.7]] } : null;
@@ -70,7 +71,7 @@ export function layout(s) {
     guard = { outline: [...from, [pocket, heel], [-pocket, heel], [-pocket, b[0][1]], ...to, ...notch], thickness: 2.3, screws: SCREWS[s.shape] };
   }
   const L = { s, n, g, INCH, BODY_T, BOARD_Z, BOARD_T, FRAME, outline, outlineKey: s.shape, halfAt, boardZ, fretAt, endAt, end, frets: g.frets, radiusAt, wire: WIRE, strings, nut, fan: 0, pickups, knobs, switch: sw, minis, plate, cover, jack, guard, bridge: { ...br, saddles: strings.map(t => t.saddle), pitch: 10.5 } };
-  L.head = headLayout(s, nut);
+  L.head = headLayout(s, nut); L.head.faceZ += BOARD_Z - 10;
   L.heel = rg ? end + 2 : heel;                                            // the neck wood stops here inside the body, the fretboard may reach further
   L.strapButtons = spot.pins.map(([x, Y, angle]) => ({ x, Y, angle }));    // angle: turn from +Y, counter-clockwise
   // four neck bolts: under a square plate, or in ferrules placed like the RG's

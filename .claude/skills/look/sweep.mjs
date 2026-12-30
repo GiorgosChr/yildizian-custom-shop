@@ -5,7 +5,7 @@ const only = process.argv.slice(2), WITH = Object.fromEntries(new URLSearchParam
 const all = await Promise.all(Array.from({ length: N }, async (_, w) => {
   const p = await harness(); let now = ''; await p.exposeFunction('mark', s => { now = s; }); const errors = []; p.on('pageerror', e => errors.push(now + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(now + ': ' + m.text().slice(0, 300)); });
   const r = await p.evaluate(async ([w, N, only, WITH, seed]) => {
-    const { GROUPS, normalise, visible, optsFor, defaults, encode } = data, out = { n: 0, bad: [], slow: [] }, all = GROUPS.filter(g => g.opts), choices = all.flatMap(g => g.opts.map(o => ({ [g.id]: o.id }))), chips = all.filter(g => g.ui === 'chips').flatMap(g => g.opts.map(o => ({ [g.id]: o.id }))), worked = [{}];
+    const { GROUPS, normalise, visible, optsFor, defaults, encode } = data, out = { n: 0, bad: [], slow: [] }, all = GROUPS.filter(g => g.opts), choices = all.flatMap(g => g.opts.map(o => ({ [g.id]: o.id }))), chips = all.filter(g => g.ui === 'chips').flatMap(g => g.opts.map(o => ({ [g.id]: o.id }))), worked = [{}, ...['open-core-classic', 'open-core-modern'].map(fluence => ({ pu: 'fishman-style', puLay: 'hh', fluence }))];      // the second and third: three options deep, too far for the search below
     const random = only[0] === 'random', unknown = only.filter(id => !random && !GROUPS.some(g => g.id === id)); if (unknown.length) throw Error('no such group: ' + unknown);
     // a state in which the option can be chosen, changing one or two other options if it has to
     const reach = (g, o, shape) => {

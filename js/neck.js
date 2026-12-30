@@ -10,12 +10,12 @@ import { metal, plastic, cavity } from './materials.js';
 import { bake } from './bake.js';
 import { logo } from './logos.js';
 import { mesh, batch, place, lathe, slab, inside, refine, drill, headMatrix } from './parts.js';
-export const deps = ['shape', 'scale', 'frets', 'radius', 'neck', 'profile', 'neckFin', 'head', 'reverse', 'overlay', 'headFin', 'truss', 'joint', 'topType', 'top', 'body', 'board', 'treat', 'bridge', 'inlay', 'inlayMat', 'side', 'boardBind', 'scallop', 'nut',
+export const deps = ['shape', 'scale', 'frets', 'radius', 'neck', 'profile', 'neckFin', 'head', 'reverse', 'overlay', 'headFin', 'truss', 'joint', 'topType', 'top', 'body', 'board', 'treat', 'bridge', 'floyd', 'inlay', 'inlayMat', 'side', 'boardBind', 'scallop', 'nut',
   'finish', 'trans', 'burst', 'solid', 'metal', 'sparkle', 'special', 'customColor', 'customKind', 'crack', 'under', 'coat', 'relic'];   // the last ones for painted necks and heads
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const range = (n, a = 0, b = 1) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), mix = (p, q, t) => p.map((v, i) => lerp(v, q[i], t));
-const JOINT = 4;                                                           // z of the glue joint between fretboard and neck
+let JOINT = 4;                                                           // z of the glue joint between fretboard and neck, set by build()
 
 // ---- surfaces ----
 function geometry(pos, nor, idx) {
@@ -303,9 +303,9 @@ function trussHead(s, L, { F, drop }, add) {
   b.into(g); g.applyMatrix4(M); add(g);
 }
 // Spoke wheel, 1/2" across, on the end of the rod between the fretboard and the neck pickup. hardware.js cuts its hole
-const WHEEL = { r: 6.35, len: 7, hole: 1.3, z: -1 };
+const WHEEL = { r: 6.35, len: 7, hole: 1.3, z: 5 };
 function trussWheel(L, add) {
-  const { r, len, hole, z } = WHEEL, { PI, hypot, cos, sin } = Math, b = batch(), black = metal('black', 'satin'), steel = metal('steel', 'polished'), M = place(0, L.end - .8 - len, z, { rx: -PI / 2 }), put = (mat, g, m) => b.add(mat, g, m ? M.clone().multiply(m) : M);
+  const { r, len, hole, z } = WHEEL, { PI, hypot, cos, sin } = Math, b = batch(), black = metal('black', 'satin'), steel = metal('steel', 'polished'), M = place(0, L.end - .8 - len, JOINT - z, { rx: -PI / 2 }), put = (mat, g, m) => b.add(mat, g, m ? M.clone().multiply(m) : M);
   const next = (x, y, h) => { const a = Math.round(Math.atan2(y, x) * 4 / PI) * PI / 4; return { a, t: y * cos(a) - x * sin(a), h: h - len / 2 }; }, on = (x, y) => hypot(x, y) > r - .1;      // the nearest of the eight holes
   const g = refine(lathe([[0, 0], [r, 0, .7], [r, len, .7], [0, len]], 64), (p, q) => { const l = hypot(...p.map((v, i) => v - q[i])), m = next(...p.map((v, i) => (v + q[i]) / 2)); return l > .4 && on(...p) && on(...q) && hypot(m.t, m.h) < hole + l / 2 + .3; });
   put(black, drill(g, (x, y, h) => { const n = next(x, y, h), d = hypot(n.t, n.h), k = hole / (d || 1), t = n.t * k, R = Math.sqrt(r * r - t * t); return on(x, y) && d < hole ? [R * cos(n.a) - t * sin(n.a), R * sin(n.a) + t * cos(n.a), len / 2 + n.h * k] : null; }));
@@ -315,7 +315,8 @@ function trussWheel(L, add) {
 
 // The owner's logo, where tuners, string tree and truss rod cover leave the head free: width, x and height above the nut of its middle, slant. For the usual and the reversed head, then the same for left-handed guitars, where it reads from the tip to the nut. In black or white, whichever shows better on the face
 const LOGO = { strat: [[68, 28.2, 86, .14], [68, -27.5, 84, -.14], [68, 23.7, 98, .1], [68, -25.2, 94, -.14]], tele: [[62, 20.8, 114, 0], [57, -20.8, 111, .07], [57, 22.2, 102, .07], [57, -23, 100, -.1]], rg: [[70, 20, 88, .14], [70, -20, 92, -.07], [70, 19.2, 96, 0], [70, -20, 94, -.07]] };
-export const logoAt = (s, head) => LOGO[head.key][+head.reversed + 2 * (s.hand === 'left-handed')];
+const BESIDE = { strat: [LOGO.strat[0], LOGO.strat[1], [68, 28, 80, .1], [68, -29, 80, -.15]], tele: [[58, 24, 112, .1], [57, -24, 104, 0], [47, 25, 100, .05], [53, -25, 100, -.1]], rg: [[62, 24, 80, .05], [60, -25, 76, -.05], [52, 23, 96, 0], [52, -24, 92, -.05]] };      // next to the dark strips of the pinstriped neck
+export const logoAt = (s, head) => (s.overlay === 'neck' && opt(s, 'neck').polish ? BESIDE : LOGO)[head.key][+head.reversed + 2 * (s.hand === 'left-handed')];
 function headLogo(s, L, spec, treat, add) {
   const { head } = L, [w, x, y, slant] = logoAt(s, head), wood = treat === 'none' ? WOODS[spec.wood].a : opt(s, 'treat').c[0];
   const face = s.headFin === 'black' ? '#0c0c0e' : s.headFin === 'natural' || s.finish === 'natural' ? wood : s.finish === 'custom' ? s.customColor : opt(s, s.finish).c?.[0] || wood, { r, g, b } = new THREE.Color(face);
@@ -323,6 +324,7 @@ function headLogo(s, L, spec, treat, add) {
 }
 
 export function build(s, L, surf) {
+  JOINT = L.BOARD_Z - L.BOARD_T;
   const g = new THREE.Group(), add = (o, mat) => g.add(o.isObject3D ? o : mesh(o, mat)), { head } = L, hw = 72, region = [-hw, Math.floor(L.end) - 12, 2 * hw, Math.ceil(L.top - L.end) + 24];
   // relic: the playing hand rubs the lacquer off the middle of the neck, and the edges of the head get knocked
   const onNeck = { region, ppm: 7 }, straight = { ...onNeck, shift: 200 }, wood = opt(s, 'neck'), painted = s.neckFin.startsWith('painted'), finish = { 'raw-satin': 'raw', 'tung-oil': 'oil', 'clear-satin': 'satin', 'clear-gloss': 'gloss' }[s.neckFin], [y0, y1] = [L.fretAt(s.relic === 'heavy' ? 16 : 11), L.fretAt(s.relic === 'heavy' ? 1 : 2.5)], hem = head.outline;

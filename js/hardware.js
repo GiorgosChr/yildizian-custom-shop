@@ -105,7 +105,7 @@ const TUNERS = {
   'gotoh-sd91-vintage': { draw: sd91, r: 2.35, room: h => [1.7, h - 3], h: [8.6, 8.6, 8.6, 7.4, 7.4, 7.4], turns: 2.7, split: 1 },
   'hipshot-grip-lock-locking': { draw: gripLock, r: 2.45, room: h => [h - 5.4, h - 2.6], h: [10.8, 10.8, 9.8, 9.8, 8.9, 8.9], turns: 2.1 },
 };
-const LOCK = { len: 16, z: 4, fall: .17 }, BAR = { Y: 25.7, low: 7 }, TREE = { Y: 76.3, z: 5.2 };      // locking nut: length, height of its shelf, slope of its string grooves; retainer bar and string tree: mm behind the nut, height of the strings under them
+const LOCK = { len: 16, fall: .17 }, BAR = { Y: 25.7, low: 7 }, TREE = { Y: 76.3, z: 5.2 };      // locking nut: length, slope of its string grooves; retainer bar and string tree: mm behind the nut, height of the strings under them
 // Draws everything on the headstock; returns the path of string t from the nut to the end in its post
 function headstock(b, C) {
   const { s, L } = C, H = L.head, M = headMatrix(L), inv = M.clone().invert(), turn = (m, p) => new THREE.Vector3(...p).applyMatrix4(m).toArray(), T = TUNERS[s.tuners] || TUNERS['gotoh-sg381-locking'], lock = L.bridge.lock, Yn = L.nut.Y;
@@ -142,7 +142,7 @@ function treeOver(b, C, M, pair) {
 // Floyd Rose locking nut, R2: base on its shelf with a channel for each string, three clamps with a counterbored hex screw each, all following the fretboard radius
 function lockingNut(b, C) {
   const { L } = C, w = L.nut.half - .05, Y = L.nut.Y, rest = 1.52, top = (x, y) => L.boardZ(x, Y) + rest - LOCK.fall * y, n = 14, xs = steps(-w, w, n), H = 5, on = (x, y, z) => place(x, Y + y, top(x, y) + z, { rx: -Math.atan(LOCK.fall), ry: x / L.radiusAt(Y) });
-  b.add(C.body, warp(slab([...xs.map(x => [x, 0]), ...xs.reverse().map(x => [x, LOCK.len])], H, { bevel: [0, .35], corner: .4 }), (x, y, z) => [x, Y + y, z < H / 2 ? LOCK.z + z : top(x, y) + z - H]));
+  b.add(C.body, warp(slab([...xs.map(x => [x, 0]), ...xs.reverse().map(x => [x, LOCK.len])], H, { bevel: [0, .35], corner: .4 }), (x, y, z) => [x, Y + y, z < H / 2 ? L.BOARD_Z - L.BOARD_T + z : top(x, y) + z - H]));
   const sides = [.2 - w, ...L.strings.flatMap(t => [-1, 1].map(k => t.nut[0] + k * (t.d / 2 + .3))), w - .2];      // lands between the channels, before and behind the clamps
   for (let i = 0; i < sides.length; i += 2) for (const [y, l] of [[1.2, 1.8], [14.9, 1.6]]) b.add(C.body, box(sides[i + 1] - sides[i], l, 1.7, .3), on((sides[i] + sides[i + 1]) / 2, y, -.1));
   for (let i = 0; i < L.n; i += 2) {

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { metal, plastic, cavity, engraved } from './materials.js';
 import { slab, rect, circle, slot, lathe, knurled, tube, bend, spring, warp, rounded, place } from './parts.js';
 import { logo } from './logos.js';
-export const bridgeDeps = ['shape', 'edges', 'scale', 'radius', 'frets', 'hw', 'bridge', 'pu', 'puLay', 'relic'];
+export const bridgeDeps = ['shape', 'edges', 'scale', 'radius', 'frets', 'hw', 'bridge', 'floyd', 'pu', 'puLay', 'relic'];
 const { PI, sin, cos, tan, asin, atan2, acos, sqrt, abs, min, max, hypot, round } = Math, UP = PI / 2, TAIL = { rx: UP };      // TAIL turns a part's +Z axis to -Y, and its +Y axis up
 const lerp = (a, b, t) => a + (b - a) * t, steps = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n)), arc = (r, x, y, a, b, n = 10) => steps(a, b, n).map(t => [x + r * cos(t), y + r * sin(t)]);
 const mirrorX = p => [...p, ...p.map(([x, y, r]) => [-x, y, r]).reverse()];
@@ -85,8 +85,8 @@ const eyes = (b, C, y, z, len = 0, r = 1.9) => { for (const p of C.P) b.add(cavi
 
 // ---- tremolos ----
 // Stud in its bushing at (x, y). The edge of the plate, whose top is z, sits in its groove
-function stud(b, mat, C, x, y, z, r = 3.2, h = 3, style = 'button') {
-  b.add(C.raw, lathe([[5, -1], [5, .3], [r + .3, .4], [r + .3, -1]], 40), place(x, y, 0)); b.add(mat, lathe([[r, -1], [r, z - 3], [r * .72, z - 1.8], [r * .72, z - .6], [r, z + .4], [r, z + h - 1.2]], 40, .2), place(x, y, 0)); b.screw(mat, place(x, y, z + h, { rz: .4 + x }), r, 'hex', style, 1.8);
+function stud(b, mat, C, x, y, z, r = 3.2, h = 3, style = 'button', foot = 0) {      // foot: height of the wood it stands in
+  b.add(C.raw, lathe([[5, -1], [5, .3], [r + .3, .4], [r + .3, -1]], 40), place(x, y, foot)); b.add(mat, lathe([[r, foot - 1], [r, z - 3], [r * .72, z - 1.8], [r * .72, z - .6], [r, z + .4], [r, z + h - 1.2]], 40, .2), place(x, y, 0)); b.screw(mat, place(x, y, z + h, { rz: .4 + x }), r, 'hex', style, 1.8);
 }
 // Bent bar of radius r from its hole at (x, y, z): points are mm from there. tip: colour of the plastic end, len and R its size
 function arm(b, C, x, y, z, r, pts, tip, len = 34, R = 3.9) {
@@ -207,13 +207,13 @@ function tele3(b, C) {
 // ---- Floyd Rose Original ----
 // Plate 91.8 mm wide with studs 74.3 mm apart. Its rear rises, with a window for each clamping screw, to a shelf with the fine tuners
 function floyd(b, C) {
-  const f = 17.5, lift = 1.7, t = 3.6, z = lift + t, shelf = 17.6, black = C.black, c = 37.15, x0 = -34.2, x1 = 33.2, under = shelf - t;
+  const sunk = C.L.bridge.sunk || 0, f = 17.5, lift = 1.7 - sunk, t = 3.6, z = lift + t, shelf = 17.6, black = C.black, c = 37.15, x0 = -34.2, x1 = 33.2, under = shelf - t;
   const cut = x => [[x + 5.2, f, .5], ...arc(3.1, x, f - 5.7, 0, -PI, 12), [x - 5.2, f, .5]];
   b.add(C.body, slab([[x0, -22.6], [x1, -22.6], [x1, f - 37.2, .8], [47.7, f - 37.2, 5], [47.7, f, 1.6], ...cut(c), ...cut(-c), [-44.1, f, 1.6], [-44.1, f - 37.2, 5], [x0, f - 37.2, .8]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), place(0, 0, lift)); C.sign(b, 'floyd-rose', 24.5, place(-38.1, -5.6, z + .03, { rz: UP }));
   const bent = sheet([[-19, z - t / 2 - .03], [-21.4, z - t / 2 - .03, 2.5], [-32.55, under + 1.2]], t), edges = [x0, ...C.P.flatMap(p => [p.x - 2.35, p.x + 2.35]), x1];
   for (let i = 0; i < 7; i++) b.add(C.body, profile(bent, edges[2 * i], edges[2 * i + 1], { bevel: .25, corner: .2 }));
   b.add(C.body, warp(split(slab([[x0, f - 59.2, 2.4], [x1, f - 59.2, 2.4], [x1, -28.9, .1], [x0, -28.9, .1]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), [[0, 1, 0, -28.9 - t / 1.05]]), (x, y, h) => [x, y, min(h, max(0, (-28.9 - y) * 1.05))]), place(0, 0, under));      // its front goes on in the slope of the ramp
-  for (const x of [-c, c]) stud(b, C.body, C, x, f - 5.7, z, 4.4, 3.2, 'cap');
+  for (const x of [-c, c]) stud(b, C.body, C, x, f - 5.7, z, 4.4, 3.2, 'cap', sunk && -RECESS);
   const w = 5.12, T = .7, base = -6.1, knob = knurled(5.1, 2.7, { type: 'straight', pitch: 1, depth: .35, ends: .5 });      // heights from the string's rest on
   const foot = [[w, 2], [w, 14.6, .5], [2, 14.6, .5], [1.65, 14, .3], [1.65, 6.4, .4]], cheek = [[5.9, base - .3], [5.9, -1.4, .3], [4.2, .3, .4], [-1.5, .3, .4], [-3.1, -2.2, .3], [-3.1, base - .3]];
   const jaw = nosed(slab(mirrorX([[w, -17.6, .5], [w, -4, .4], [2.35, -4, .3], [2.35, 2.7, .4], [1.25, 2.7, .3], [.92, 1.2, .5], [.92, -6.5, .3], [2.2, -7.1, 1.1], [2.2, -13.3, 1.2]]), 9.4, { bevel: .3, corner: .35, seg: 4 }).translate(0, 0, -9.4), 2.7, 2.7);
@@ -265,8 +265,10 @@ export function addBridge(b, s, L, surf) {
   return C.P.map(p => [...from(p), [p.x, p.y, p.z], L.strings[p.i].saddle]);
 }
 // Holes in the top: room for the tremolo block and the foot of the arm, for the pickup in a Tele plate, for the EverTune's modules. The plates cover their edges
+// Recess of a routed Floyd Rose: its plate, screws and fine tuners with room around them, one step wider in front, after routing templates
+const RECESS = 7.9, recess = ({ front, back, half: [l, r] }) => rounded([[-35.9, -back, 3.2], [36.3, -back, 3.2], [36.3, -20.9, .5], [r, -20.9, 4.7], [r, front, 3.2], [-l, front, 3.2], [-l, -20.9, 4.7], [-35.9, -20.9, .5]], .3).map(q => [q.x, q.y]);
 const ROOM = { 'gotoh-510-tremolo': [-34, 45.5, -25, -5.6], 'gotoh-vintage-tremolo': [-35, 43.5, -25, -5.6], 'hipshot-contour-tremolo': [-34.5, 44, -25, -6.4], 'floyd-rose-original': [-30, 46, -21, -1], evertune: [-33.5, 33.5, -54, 6.4] };
 export function bridgeRoutes(s, L) {
-  const r = ROOM[s.bridge], hole = (outline, depth) => ({ side: 'top', name: 'bridge', outline, depth });
-  return [...L.bridge.tele ? [hole(teleHole(L, 1.6), 18)] : [], ...r ? [hole(rect(r[1] - r[0], r[3] - r[2], 2.5, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2), 30)] : []];
+  const r = ROOM[s.bridge], hole = (outline, depth, x) => ({ side: 'top', name: 'bridge', outline, depth, ...x });
+  return [...L.bridge.tele ? [hole(teleHole(L, 1.6), 18)] : [], ...L.bridge.sunk ? [hole(recess(L.bridge), RECESS, { painted: true })] : [], ...r ? [hole(rect(r[1] - r[0], r[3] - r[2], 2.5, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2), 30)] : []];
 }
