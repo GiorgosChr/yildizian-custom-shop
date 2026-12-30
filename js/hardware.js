@@ -122,7 +122,7 @@ function headstock(b, C) {
     const mark = (name, width, u, v, w, hw = s.hw, rz = 0) => b.add(engraved(hw), logo(name, width), flat.clone().multiply(place(q.side * u, v, w - .03, { ry: PI })).multiply(place(0, 0, 0, { rz })));      // not mirrored with the tuner
     T.draw(b, C, (x, y, z, o) => m.clone().multiply(place(x, y, z, o)), { B: -H.thickness, ...P, mark, turn: atan2(sin(a - q.axis), q.side * cos(a - q.axis)) });
   }
-  const held = lock && H.tilt ? barOver(b, C, M, ways) : H.tilt ? {} : treeOver(b, C, M, ways.filter(w => w.k > 3));
+  const held = lock && H.tilt ? barOver(b, C, M, ways) : H.tilt || !T.split ? {} : treeOver(b, C, M, ways.filter(w => w.k > 3));
   return t => { const w = ways[t.i]; return [t.nut, w.over, ...(held[t.i] ? [held[t.i]] : []).concat(w.wraps, w.end).map(p => turn(M, p))]; };
 }
 // String retainer bar behind a locking nut on an angled head
@@ -131,7 +131,7 @@ function barOver(b, C, M, ways) {
   b.add(C.body, slab(rect(47, 5.2, .5), 4.6, { bevel: [.5, 1], corner: .5, seg: 5 }), at(0, 0, 0)); for (const x of [-14.4, 14.4]) { b.add(C.steel, rod(1.5, BAR.low + 1), at(x, 0, -BAR.low - .5)); b.add(cavity(), rod(2.1, .03), at(x, 0, 4.58)); b.screw(C.body, at(x, 0, 4.68), 1.85, 'phillips', 'csk'); }
   return Object.fromEntries(ways.map(({ t, xAt }) => [t.i, [xAt(Y - 2.4), Y - 2.4, z - t.d / 2 - .02]]));      // the strings bend at its front edge
 }
-// String tree over the two strings with the farthest posts: a strip screwed down on a spacer, its ends bent into an arch over each string
+// String tree over the two strings with the farthest posts, only for vintage tuners: the locking ones have staggered posts, which make it unnecessary: a strip screwed down on a spacer, its ends bent into an arch over each string
 function treeOver(b, C, M, pair) {
   const Y = C.L.nut.Y + TREE.Y, [x0, x1] = pair.map(w => w.xAt(Y)), x = (x0 + x1) / 2, o = abs(x1 - x0) / 2, z = C.L.head.faceZ, foot = 2.9, T = .4, D = 5.4, top = TREE.z + T, R = max(.95, ...pair.map(w => w.t.d / 2 + T + .15)), put = (y, h, m) => M.clone().multiply(place(x, Y + y, z + h, m));
   const half = [[o - R, foot + T, .6], [o - R, top, .98 * R], [o + R, top, .98 * R], [o + R, top - R - .45]], P = rounded([...half.map(([u, h, r]) => [-u, h, r]).reverse(), ...half], .2, false), off = k => P.map(q => [q.x + k * q.nx, q.y + k * q.ny]);
@@ -198,11 +198,21 @@ function tremBack(b, C) {
   for (const [x, Y] of [[-w, h], [w, h], [-w, 33 - c.Y], [w, 17 - c.Y], [-w, -h], [w, -h]]) b.screw(metal(s.hw, 'satin'), place(c.x + x, c.Y + Y, (flush ? z : z - COVER.t) - .5, { ...BACK, rz: x + Y }), 2, 'phillips', 'button', .5);
 }
 
+// ---- plate on the back of an EverTune: black, white, black, with bevelled edges. Its slots give access to the screws that set the tension of each string ----
+const SLOTS = [0, 1, 2, 3, 4, 5].map(i => -4.5 + (i - 2.5) * 10.44);
+function everBack(b, { L, surf, s }) {      // drawn upside down, so y counts backwards
+  const { x, Y, w, h, r } = L.backPlate, z = surf.back(x, Y), slots = d => SLOTS.map(u => slot(7.2 + 2 * d, u, 30.7, u, 44.9));
+  for (const [c, z0, t, d] of [['#121214', 0, .75, 0], ['#f0eee8', .75, .55, .5], ['#121214', 1.3, 1, 1.1]]) b.add(plastic(c, { gloss: .6 }), slab(rect(w - 2 * d, h - 2 * d, r - d, x, -Y), t, { bevel: 0, corner: 0, holes: slots(d), inner: 0 }), place(0, 0, z - z0, BACK));
+  for (const u of SLOTS) b.screw(metal('blacknickel', 'satin'), place(u, -43.6, z + 9, BACK), 2.2, 'hex', 'cap');
+  for (const u of [-39.7, 39.7]) for (const v of [-82, 0, 82]) b.screw(metal(s.hw, 'satin'), place(x + u, Y + v, z - 2.9, { ...BACK, rz: u + v }), 2.1, 'phillips', 'button', .6);
+}
+
 export function build(s, L, surf) {
   const b = batch(), dark = /black/.test(s.hw), C = { s, L, surf, body: metal(s.hw, finish(s.hw)), bright: metal(s.hw, 'polished'), steel: metal('steel', 'polished'), black: metal('black', 'satin'), badge: metal(dark ? 'black' : '#3c3227', dark ? 'polished' : 'satin'), plug: metal('steel', 'satin'), gear: dark ? metal('black', 'satin') : metal('brass', 'satin') };
   const before = addBridge(b, s, L, surf), after = headstock(b, C);
   if (L.bridge.lock) lockingNut(b, C);
   if (L.tremCover) tremBack(b, C);
+  if (L.backPlate) everBack(b, C);
   neckJoint(b, C); strapButtons(b, C);
   const strings = batch(); for (const t of L.strings) addString(strings, t, [...before[t.i], ...after(t)]);
   const g = strings.into(new THREE.Group()); g.children.forEach(m => { m.userData.noAO = true; });
@@ -214,5 +224,6 @@ export function routes(s, L) {
   if (!L.neckPlate) { const { back } = bodySurface(s, L); holes.push(...L.bolts.map(([x, Y]) => ({ side: 'back', name: 'neck bolt', outline: circle(BOLT, x, Y, 40), depth: L.BODY_T + back(x, Y) + 3 }))); }
   if (s.truss === 'wheel') { const y1 = L.endAt(0) + 2, y0 = L.endAt(0) - 9.4; holes.push({ side: 'top', name: 'truss rod', outline: rect(17, y1 - y0, 3, 0, (y0 + y1) / 2), depth: 13 }); }
   if (c) { holes.push({ side: 'back', name: 'tremolo', outline: rounded(well(L).outline, .3).map(q => [q.x, q.y]), depth: COVER.deep }); if (L.bridge.lock && s.tremCover !== 'none') holes.push({ side: 'back', name: 'tremolo', outline: rect(c.w, c.h, c.r, c.x, c.Y), depth: COVER.t }); }
+  if (L.backPlate) holes.push({ side: 'back', name: 'tremolo', outline: rect(74, 160, 5, L.backPlate.x, L.backPlate.Y), depth: COVER.deep });
   return holes;
 }

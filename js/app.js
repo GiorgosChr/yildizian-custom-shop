@@ -148,7 +148,7 @@ const LOOK = [
   ['rear cover', 'back', () => on(-1)], ['tremCover', 'back', () => [[0, 36, -44, -1]]],
   ['profile', 'neck', () => [[0, L.fretAt(6, 0), -20, -1]], 1100], ['neck neckFin', 'back', () => [[0, L.end + 200, -20, -1]]], ['head reverse overlay headFin nut tuners', 'head', () => [[0, L.nut.Y + 12, 2, 1], [0, L.top - 30, -4, 1]], 900],
   ['radius', 'radius', () => [[0, L.end, 9, 1]], 320], ['board treat', 'front', () => fret(12)], ['inlay inlayMat boardBind scallop', 'board', () => fret(12), 1300], ['side', 'dots', () => fret(12, 0, -1), 800],
-  ['pu puLay neckSlant puCover mount', 'body', () => on(1, 40, 70), 1500], ['fluence puMetal bobOut bobIn puCore poles poleCol puSolid puSingle rods aged', 'pickups', () => L.pickups.map(p => [0, p.Y, 0, 1]), 700], ['controls knob switch tipCol mini', 'controls', () => [...L.knobs, L.switch].map(({ x, Y }) => [x, Y, 5, 1]), 900],
+  ['pu puLay neckSlant puCover mount', 'body', () => on(1, 40, 70), 1500], ['fluence puMetal bobOut bobIn puCore poles poleCol puSolid puSingle rods aged', 'pickups', () => L.pickups.map(p => [0, p.Y, 0, 1]), 700], ['cavity', () => S.cavity === 'back' ? 'back' : 'controls', () => on(S.cavity === 'back' ? -1 : 1, 95, 0)], ['controls knob switch tipCol mini', 'controls', () => [...L.knobs, L.switch].map(({ x, Y }) => [x, Y, 5, 1]), 900],
   ['jack', 'jack', () => [L.jack.type === 'top' ? [L.jack.x, L.jack.Y, 5, 1] : [L.jack.x - 12, L.jack.Y, -21, 0, 1]], 900], ['truss', 'truss', () => S.truss === 'wheel' ? [[0, L.end - 6, 5, 1]] : [[0, L.nut.Y + 16, 4, 1]], 260],
   ['hw', 'bridge', () => [[0, -30, 8, 0]]], ['bridge floyd', 'bridge', () => [[0, -30, 8, 1]], 900],
 ];

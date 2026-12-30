@@ -61,7 +61,7 @@ vec3 onSide(vec2 p, out float under){ vec4 r = rim(p.x / len, 0); under = ${BODY
 
 // ---- pass 1: colour (alpha = roughness) and normal of the bare wood ----
 const BARE = WOOD_GLSL + COMMON + `
-uniform vec4 stripe[2]; uniform int lay, onePiece, capped, ash; uniform float amt, neckHalf, capT;
+uniform vec4 stripe[2]; uniform int lay, pieces, capped, ash; uniform float amt, neckHalf, capT;
 void bake(vec2 p){
   vec2 q = p, aside = asideOf(face == 2 ? p.x / len : along(p)); float d = edgeAt(p).r, t = 1., z = 0., cut = 0., glue = 9., lean = 1., k = 1., r; int slot = 0; vec3 P, c, n;
   if (face == 2) { vec3 o = onSide(p, cut); q = o.xy; z = o.z; }
@@ -73,7 +73,7 @@ void bake(vec2 p){
     float f = abs(q.x) / neckHalf; slot = 1; P = vec3(q, 0.); glue = (1. - f) * neckHalf;
     for (int i = 0; i < 2; i++) if (stripe[i].y > 0.) { if (f >= stripe[i].x && f < stripe[i].y) slot = i + 2; glue = min(glue, min(stripe[i].x > 0. ? abs(f - stripe[i].x) : 9., abs(f - stripe[i].y)) * neckHalf); }
   } else {
-    float x = q.x; if (onePiece == 1) x += 40.; else { glue = abs(x); if (x > 0.) q.y += 260.; x += x < 0. ? 173. : 24.; }
+    float x = q.x; if (pieces == 1) x += 40.; else if (pieces == 2) { glue = abs(x); if (x > 0.) q.y += 260.; x += x < 0. ? 173. : 24.; } else { glue = abs(abs(x) - 50.); if (x > 50.) q.y += 260.; x += x < -50. ? 211. : x > 50. ? 331. : 0.; }
     if (neckHalf > 0.) glue = abs(abs(q.x) - neckHalf); P = vec3(x, q.y, z);
   }
   if (capped == 1 && slot < 2 && face != 1) glue = min(glue, abs(cut - capT));                    // glue line under the top
@@ -101,7 +101,7 @@ vec3 hue(float h){ return clamp(abs(fract(h + vec3(0., 2., 1.) / 3.) * 6. - 3.) 
 // Dye absorbs light on its way in and out of the wood; dark figure drinks more of it
 float mean, near;                                                                                       // luminance of the whole board, and of the wood around this point
 vec3 stain(vec3 w, vec3 c, float rel, float k){
-  float r = min(rel, 1.15); vec3 s = c * pow(clamp(w / vec3(.8, .64, .4), .02, 1.3), vec3(.32)) * pow(clamp(mean / .66, .05, 1.), .35) * pow(vec3(max(r, .05)), vec3(.95, 1.3, 1.4)) * pow(clamp(c / .8, .004, .97), vec3(k * 1.5 * (1. - r))) * mix(1., smoothstep(.66, 1.05, dot(w, LUM) / near), k * .5);          // the last factor is the dark dye left in the figure after sanding back
+  float r = min(rel, 1.15); vec3 s = c * pow(clamp(w / vec3(.8, .64, .4), .02, 1.3), vec3(.32)) * pow(clamp(mean / .66, .05, 1.), .35) * pow(vec3(max(r, .05)), vec3(.95, 1.3, 1.4)) * pow(clamp(c / .8, mix(.3, .004, smoothstep(.02, .06, max(c.r, max(c.g, c.b)))), .97), vec3(k * 1.5 * (1. - r))) * mix(1., smoothstep(.66, 1.05, dot(w, LUM) / near), k * .5);          // the last factor is the dark dye left in the figure after sanding back
   return mix(s, w * .9, .4 * smoothstep(.45, .75, dot(c, LUM)));                                                     // pale stains let the wood through
 }
 // Paint flung from a brush: long thin lines broken into dashes, and droplets
@@ -133,7 +133,7 @@ void bake(vec2 p){
     #endif
   } else d = db = 400.;
   near = dot(textureLod(woodC, gl_FragCoord.xy / vec2(textureSize(woodC, 0)), 6.5).rgb, LUM); mean = mix(dot(textureLod(woodC, vec2(.5), 99.).rgb, LUM), near, .35); float rel = blank ? 1. : dot(w, LUM) / mean, k = mode == 1 && alt == 1 ? 1.7 : 1.;
-  vec3 base = gapC, bare = mix(w * 1.05 + .008, pow(w, vec3(1.1, 1.14, 1.2)) * vec3(.97, .94, .88), wet), col = bare, clear = mix(vec3(dot(bare, LUM)), bare, .74) * mix(1., smoothstep(.1, 1., rel), .5);
+  vec3 base = gapC, bare = mix(w * 1.05 + .008, pow(w, vec3(1.1, 1.14, 1.2)) * vec3(.97, .94, .88), min(wet, 1.)) * mix(vec3(1.), vec3(.92, .84, .66), max(wet - 1., 0.)), col = bare, clear = mix(vec3(dot(bare, LUM)), bare, .74) * mix(1., smoothstep(.1, 1., rel), .5);
   float down = smoothstep(195., -5., q.y + q.x * .12);                                                               // fades: 0 at the neck, 1 at the tail
   if (mode == 1) col = stain(w, C[0], rel, k);
   else if (mode == 2) col = stain(w, db > 40. ? blend(C[1], C[0], smoothstep(40., 92., db)) : blend(C[2], C[1], smoothstep(2., 42., db)), rel, 1.);
@@ -183,7 +183,7 @@ void bake(vec2 p){
 }`;
 
 // ---- options -> uniforms ----
-const COATS = { gloss: { clearcoat: 1, clearcoatRoughness: .03 }, satin: { clearcoat: .9, clearcoatRoughness: .37 }, raw: { clearcoat: 0, clearcoatRoughness: .5 }, oil: { clearcoat: .3, clearcoatRoughness: .46 } }, WET = { gloss: 1, satin: .85, raw: .15, oil: .8 };
+const COATS = { gloss: { clearcoat: 1, clearcoatRoughness: .03 }, satin: { clearcoat: .9, clearcoatRoughness: .37 }, raw: { clearcoat: 0, clearcoatRoughness: .5 }, oil: { clearcoat: .3, clearcoatRoughness: .46 } }, WET = { gloss: 1, satin: .85, raw: .15, oil: 2 };      // how far it darkens bare wood; above 1 it turns it golden as well
 const coatOf = (s, top) => ({ 'clear-gloss': 'gloss', 'satin-matte': 'satin', 'ultra-thin-raw-tone-satin': 'raw', 'tung-oil': 'oil', 'gloss-top-raw-tone-body': top ? 'gloss' : 'raw', 'gloss-top-tung-oil-body': top ? 'gloss' : 'oil' })[s.coat];
 const BIND = { 'natural-top-wood': [1, 3, 0], 'natural-top-wood-on-bevel': [1, 0, 0], 'deep-natural-top-wood': [1, 6, 7], 'multi-layer': [3, 3.4, 6.35], black: [2, 2.2, 6.35, '#121214'], white: [2, 2.2, 6.35, '#e9e8e3'], cream: [2, 2.2, 6.35, '#e4d2a2'], abalone: [4, 3, 0] };
 const colours = F => { const c = F.c.slice(0, 4).map(lin); return { mode: MODES.indexOf(F.mode), C: [0, 1, 2, 3].map(i => c[i] || c[0] || lin('#808080')), nC: c.length, alt: +!!(F.deep || F.rainbow || F.clear || F.digital), metalAmt: /pearl|white/i.test(F.name) ? .5 : F.mode === 'shift' ? .92 : .85 }; };
@@ -201,7 +201,7 @@ const regionOf = (face, g) => face === 2 ? [0, 0, g.len, BODY_T] : [FRAME.x0, FR
 const bareWoods = lru(5), painted = {}, mats = Object.fromEntries(FACES.map(n => [n, new THREE.MeshPhysicalMaterial({ name: 'finish ' + n })]));
 function bareWood(s, L, g, face, F, bindW, bindH) {
   const onyx = F.mode === 'onyx', body = onyx ? 'swamp-ash' : s.body, top = onyx ? 'swamp-ash' : s.top, neck = null, stripes = [], capped = +(s.topType !== 'none' && face !== 1);
-  const u = { face, bindW, bindH, capped, lay: ['bookmatched', 'single-piece', 'chevron'].indexOf(s.match), onePiece: +(s.pieces === '1-piece'), edges: surface.edgesOf(s),
+  const u = { face, bindW, bindH, capped, lay: ['bookmatched', 'single-piece', 'chevron'].indexOf(s.match), pieces: +s.pieces.match(/\d/)[0], edges: surface.edgesOf(s),
     capT: Math.max(s.topType === 'half' ? 6.35 : .6, /natural-top/.test(s.binding) ? Math.max(bindH, surface.topDrop(s)) + .1 : 0),      // a natural binding needs a top that deep
     amt: { standard: .75, '5a': 1.05, '7a': 1.35 }[s.grade], neckHalf: neck ? L.halfAt(0) : 0, ash: onyx || !/ash$/.test(body) ? 0 : ['none', 'antique-ash', 'blacked-out-ash', 'summer-ash'].indexOf(s.ash) };
   const ids = neck ? [body, neck.wood, ...stripes.map(t => t[0])] : [body, top];

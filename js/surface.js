@@ -58,7 +58,7 @@ function ease(F, a, r) {
 
 let last = {};
 export function bodySurface(s, L) {
-  const key = [L.outlineKey, s.edges, s.edges !== 'original' && s.edgeSize, s.armCut, s.bellyCut, s.joint, s.jack, s.guard].join(); if (last.key === key) return last.surf;
+  const key = [L.outlineKey, s.edges, s.edges !== 'original' && s.edgeSize, s.armCut, s.bellyCut, s.joint, L.cover?.outline].join(); if (last.key === key) return last.surf;
   const { arm, belly } = CARVE[s.shape], rg = s.shape === 'rg', F = frame(L.outline), edges = edgesOf(s), sculpted = edges === 'sculpted';
   // a contour: flat beyond its line, `depth` deep where the body reaches farthest beyond it
   const cut = (at, soft, depth) => { if (!+depth) return () => 0; const k = depth / ramp(Math.max(...L.outline.map(p => at(...p))), soft); return (x, Y) => k * ramp(at(x, Y), soft); }, within = ([cx, cY, r]) => (x, Y) => r - Math.hypot(x - cx, Y - cY);

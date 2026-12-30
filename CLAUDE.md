@@ -10,7 +10,7 @@ GitHub Pages serves the root of `main`, so **a push to `main` publishes the site
 
 | Command | What it does |
 | --- | --- |
-| `node test.mjs` | Links, scale lengths, string heights, tuner places, the logo's place, contours, pickguards and overlapping parts in about 430 builds. 7 seconds, needs Node 22.15 or newer. Run it after every change. |
+| `node test.mjs` | Links, scale lengths, string heights, tuner places, the logo's place, contours, pickguards and overlapping parts in about 540 builds. 5 seconds, needs Node 22.15 or newer. Run it after every change. |
 | `node .claude/skills/look/shot.mjs '[{"view":"front"},{"s":"+top=flamed-maple","view":"body"}]'` | Pictures of any build from any side on one sheet. Look at them after every visible change. |
 | `node .claude/skills/look/sweep.mjs top finish` | Builds every option of these groups. Without names all of them, on all three bodies (about three minutes). |
 | `node .claude/skills/look/page-test.mjs` | Uses the page like a visitor: links, dragging, touch, export. |
@@ -36,16 +36,21 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 - Fretboard radius can be chosen, also compound (rounder at the nut).
 - Six strings, 22 or 24 frets, always steel. Scale 25.5", 26.5" or 27", or baritone: 28", 28 5/8" or 29.75". A baritone gets 24 frets and thicker strings; the bridge stays where it is and the neck gets longer.
 - Body contours have sliders in mm: forearm, belly and the width of the edges. No contour on the horn. Each body starts with the contours it usually has.
-- The body blank is 1 or 2 pieces.
-- Woods are only these. Body: alder, basswood, swamp ash, ash, mahogany, poplar. Tops: flamed, quilted, spalted, flamed spalted and plain maple, poplar burl. Necks: maple with the pinstriped walnut stripe, maple, walnut, mahogany, roasted maple, and the 5 and 7-piece mixes of maple, walnut and mahogany. Fretboards: ebony (also with less colour variation), royal and pale moon ebony, rosewood, and maple, birdseye and flamed maple, each also roasted.
+- The body blank is 1, 2 or 3 pieces.
+- Woods are only these. Body: alder, basswood, swamp ash, ash, mahogany, poplar. Tops: flamed, quilted, spalted, flamed spalted and plain maple, poplar burl. Necks: maple with the pinstriped walnut stripe, maple, walnut, mahogany, roasted maple, the 5 and 7-piece mixes of maple, walnut and mahogany, and maple with pinstriped dark strips as on one of Yildizian's own guitars. Fretboards: ebony (also with less colour variation), royal and pale moon ebony, rosewood, and maple, birdseye and flamed maple, each also roasted.
 - The headstock's face is the neck wood, the fretboard wood, the body's top or any of the top woods.
 - The truss rod is reached at the headstock or at a spoke wheel at the body end of the fretboard.
+- The Tele-style body has its controls on a metal plate, or under a cover on the back (`cavity`) as on Yildizian's own. The bridge humbucker then moves up and the knobs apart.
 - The RG-style body has one control cover on the back. The other plate there is the cover of the tremolo springs.
 - No flamed koa binding.
 
 **Hardware, pickups and finish**
 - Hardware only by Hipshot, Gotoh, Floyd Rose and EverTune, modelled after the makers' own numbers. The hardware colour applies to all metal parts.
-- Pickups are passive, active, Fishman style or single coils. Covers, coils, pole screws and rings: only what Bare Knuckle and Seymour Duncan sell.
+- The Floyd Rose stands above the body or sits in its routing (`floyd`); the RG-style body comes with the routing.
+- Only vintage tuners get a string tree: the locking ones have staggered posts, and Yildizian's own guitars have none.
+- Pickups are passive, active, Fishman style or single coils. Covers, coils, pole screws and rings: only what Bare Knuckle and Seymour Duncan sell, and two extras the owner asked for: double rails (two blades per coil, four in a humbucker) and the metal rings of their own guitars.
+- Active and Fishman pickups come only in the sets and colours their makers sell (`SETS`, `sealed` and `fish` in data.js); any other layout turns into the nearest one sold.
+- Humbuckers in the size of a single coil can replace the single coils (`rods`).
 - A single coil at the neck can also sit diagonally, its treble end nearer the neck, as on Yildizian's own guitars.
 - A single knob sits midway between where volume and tone would be. There is a black knob without a line.
 - A blade switch has screws only on a pickguard or control plate. In bare wood it is held from behind: the owner took the two screws for stray dots.
@@ -55,14 +60,14 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 
 **The page**
 - Dark for everyone, whatever the visitor's system is set to. The Light button lasts for that visit.
-- It opens with `START` in `js/data.js`. `preview.jpg` in the README shows the same build.
+- It opens with `START` in `js/data.js`, a copy of one of Yildizian's own guitars: [the baritone Tele](https://www.instagram.com/yildizianguitars/p/DQBy0GhiAMA/), as the owner asked. `preview.jpg` in the README shows the same build.
 - Dragging sideways turns the guitar. Dragging up or down tilts it, or moves along it once zoomed in.
 - Export gives any set of views, on one picture or as separate files. The build sheet is optional.
 - Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture and these links (`links/*.svg`).
 
 ## How it works
 
-All sizes are in mm, seen from the front of a right-handed guitar: X from bass (−) to treble (+), Y up towards the nut, Z towards the viewer. z = 0 is the top of the body, −44 its back, 10 the surface of the fretboard. Y = 0 is the line of the saddles, the nut is at Y = scale length. Left-handed mirrors the finished model.
+All sizes are in mm, seen from the front of a right-handed guitar: X from bass (−) to treble (+), Y up towards the nut, Z towards the viewer. z = 0 is the top of the body, −44 its back. The surface of the fretboard is at `L.boardZ`: 10, or lower over a Floyd Rose in its routing. Y = 0 is the line of the saddles, the nut is at Y = scale length. Left-handed mirrors the finished model.
 
 A build is an object of option ids: `{ shape: 'stratocaster', top: 'flamed-maple', … }`. The address holds, after `#`, only what differs from each option group's `def`. An empty one means `START`.
 

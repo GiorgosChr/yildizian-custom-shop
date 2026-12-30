@@ -235,7 +235,7 @@ function floyd(b, C) {
 
 // ---- EverTune, model F: a frame round six modules, and the lid over their springs ----
 function evertune(b, C) {
-  const f = 10.3, mid = -27.6, X = 40.6, H = 13.2, nickel = C.s.hw === 'gold' ? C.body : metal('nickel', 'polished'), black = C.black;
+  const f = 10.3, mid = -27.6, X = 40.6, H = 13.2, nickel = C.s.hw === 'white' ? metal('nickel', 'polished') : C.body, black = C.black;
   b.add(C.body, slab([[X, mid - 2, .3], [X, f, 4.6], [-X, f, 4.6], [-X, mid - 2, .3], [-31.6, mid - 2, .3], [-31.6, 4.6, 2], [31.6, 4.6, 2], [31.6, mid - 2, .3]], 6.6, { bevel: [.1, 1.5], corner: 1.6, seg: 5 }));
   // The lid: rounded off at the sides, its rear slopes down over a rounded crest z = ky + m
   const crest = rounded([[mid, H], [-52.4, H, 2.4], [-58.2, .2]], .3, false), slopes = crest.slice(1).map((q, i) => { const p = crest[i], k = (q.y - p.y) / (q.x - p.x); return [k, p.y - k * p.x]; });
