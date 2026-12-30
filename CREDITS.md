@@ -12,6 +12,10 @@ Photographed by the site owner. Changes: perspective corrected, several photos c
 
 No third-party wood photographs are used.
 
+## Names and logos
+
+The Yildizian logo belongs to Yildizian Guitars. The names and logos of Hipshot, Gotoh, Floyd Rose and EverTune belong to those companies and only show whose hardware is drawn. The outlines in `js/logos.js` were traced from pictures. This site is not connected with these makers.
+
 ## Software
 
 [three.js](https://github.com/mrdoob/three.js), in `vendor/three`:

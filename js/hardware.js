@@ -64,17 +64,17 @@ function post(b, C, at, { h, lo, hi, hole, turn }, r, tip) {
 }
 const ringOf = (b, C, at, v, w, u, r, l) => b.add(C.black, lathe([[0, 0], [r - .25, 0], [r, l / 2, l / 3], [r - .25, l], [0, l]], 32, .1), at(u, v, w, OUT));
 function sg381(b, C, at, { B, mark, ...P }) {      // sealed die-cast housing: gear barrel, worm housing running into the sleeve, lug with a screw, locking wheel with the maker's plate
-  const v = 5.4, w = B - 4.75; hexBushing(b, C, at, 7.25, .6, 6.35, 2.4); post(b, C, at, P, 2.4, [[3, -.35], [2.65, 0], [0, 0]]);
+  const v = 5.4, w = B - 4.75; hexBushing(b, C, at, 7.25, .6, 6.35, 2.3); post(b, C, at, P, 2.4, [[3, -.35], [2.65, 0], [0, 0]]);
   const half = u => {      // block round the worm, then a cone; where they meet the barrel a cast radius of 3 fills the corner
     const k = ss(3, 8.6, u), e = u < -8.3 ? .7 * (1 - sqrt(max(0, 1 - ((-8.3 - u) / .7) ** 2))) : 0, s = lerp(3.7, 3, max(0, (u - 8.6) / 4.8)), a = lerp(4.1, s, k) - e, x = min(1, max(0, (u - 7.84) / 3.2)); return squarish(a, lerp(4.7, s, k) - e, lerp(7, 2, k), a + 2.74 * ss(3, 7.8, u) * (1 - sqrt(1 - (1 - x) ** 2)));
   };
   b.add(C.body, loft([-9, -8.96, -8.8, -8.55, -8.3, -4, 0, ...steps(3, 7.8, 8), 7.85, 7.9, 8, 8.15, 8.35, 8.6, 8.9, 9.3, 9.8, 10.4, 11.1, 13.4], half), at(0, v, w, ALONG)); b.add(C.plug, rod(2.6, .06), at(-8.98, v, w, { ry: -UP }));
   b.add(C.body, lathe([[0, 0], [7.9, 0, .3], [7.9, 8.2, .3], [7.5, 9.3, .9], [0, 9.3]], 64, .3), at(0, 0, B, BACK));
-  b.add(C.body, slab(slot(4.8, -2.2, -4.2, -5.1, -9.6), 1.6, { bevel: [.4, 0] }), at(0, 0, B - 1.6)); b.add(C.body, lathe([[1.5, 0], [2.4, 0], [2.4, .9], [1.5, .9]], 32, .3), at(-5.1, -9.6, B - 1.5, BACK)); b.screw(C.steel, at(-5.1, -9.6, B - 2.95, BACK), 1.85, 'phillips', 'button', .7);
+  b.add(C.body, slab(slot(4.8, -2.2, -4.2, -5.1, -9.6), 1.6, { bevel: [.4, 0] }), at(0, 0, B - 1.6)); b.add(C.body, lathe([[1.5, 0], [2.4, 0], [2.4, .9], [1.5, .9]], 32, .3), at(-5.1, -9.6, B - 1.5, BACK)); b.screw(C.body, at(-5.1, -9.6, B - 2.95, BACK), 1.85, 'phillips', 'button', .7);
   b.add(C.black, rod(6.7, .9), at(0, 0, B - 9.2, BACK)); b.add(C.body, knurled(7.2, 2.7, { type: 'straight', pitch: .8, depth: .2, ends: .3 }), at(0, 0, B - 10, BACK)); b.add(C.body, lathe([[6.8, 0], [7.1, .3], [7.1, .5], [6.15, 1.35, .2], [6, 1.35], [6, .9]], 64, .08), at(0, 0, B - 12.6, BACK));
   b.add(C.badge, rod(6.02, .3), at(0, 0, B - 13.4, BACK)); mark('gotoh', 8.4, 0, 0, B - 13.7, 'black');
   ringOf(b, C, at, v, w, 13.4, 3.05, 1); b.add(C.body, lathe([[0, 0], [3, 0], [3.15, .9, .5], [3, 1.9], [0, 1.9]], 32), at(14.4, v, w, OUT));
-  const R = 12.9; b.add(C.body, pillow(both([[0, 3, .3], [1.1, 3.2, 1], [4.4, 8.4, 1.3], [9.6, 8.6, 1], ...arc(R, .7288, 7), [R, 0]]), (x, y) => 3.55 - 2.1 * (y / 8.6) ** 2, .55, [7, 0]), at(16, v, w)); b.screw(C.steel, at(16 + R + .03, v, w, OUT), 2.45, 'phillips', 'csk', .02);
+  const R = 12.9; b.add(C.body, pillow(both([[0, 3, .3], [1.1, 3.2, 1], [4.4, 8.4, 1.3], [9.6, 8.6, 1], ...arc(R, .7288, 7), [R, 0]]), (x, y) => 3.55 - 2.1 * (y / 8.6) ** 2, .55, [7, 0]), at(16, v, w)); b.screw(C.body, at(16 + R + .03, v, w, OUT), 2.45, 'phillips', 'csk', .02);
 }
 function sd91(b, C, at, { B, h, lo, hi, turn, prev, next }) {      // pressed cover on a plate, thin shaft, lens-shaped button, slotted post in a push-in bushing; the real cover carries no name
   const v = 5.8, w = B - 6.3, g = .95;
@@ -83,21 +83,21 @@ function sd91(b, C, at, { B, h, lo, hi, turn, prev, next }) {      // pressed co
   for (const q of [0, PI]) b.add(C.body, loft([0, .07, .16, .28, .4, .7, .95, 1.2, 1.45, 1.7, 2.1, h - hi + .05], prong), at(0, 0, h, { rx: -UP, rz: turn + q }));
   // ends of the plate: they meet halfway to the neighbour and share a screw there; at the ends of the row a star-shaped ear has its own
   const end = d => d ? [[7, d / 2 - 1.4], [5.8, d / 2 - .12], [-8.1, d / 2 - .12], [-9.3, d / 2 - 1.5]] : [...dent([7, 10.2], [2.6, 16.2], 1.2), ...dent([2.6, 16.2], [-5.7, 15.9], 1.6), ...dent([-5.7, 15.9], [-9.3, 10.7], 1), [-9.3, 10.7]];
-  b.add(C.body, slab([...end(next), [-6.9, 8], [-6.9, -8], ...end(prev).map(([x, y]) => [x, -y]).reverse()], 1.6, { bevel: [.4, 0], corner: .35 }), at(0, 0, B - 1.6)); for (const y of [-(prev / 2 || 11.5), ...next ? [] : [11.5]]) b.screw(C.steel, at(-1.9, y, B - 2.4, BACK), 1.9, 'phillips', 'button', .8);
+  b.add(C.body, slab([...end(next), [-6.9, 8], [-6.9, -8], ...end(prev).map(([x, y]) => [x, -y]).reverse()], 1.6, { bevel: [.4, 0], corner: .35 }), at(0, 0, B - 1.6)); for (const y of [-(prev / 2 || 11.5), ...next ? [] : [11.5]]) b.screw(C.body, at(-1.9, y, B - 2.4, BACK), 1.9, 'phillips', 'button', .8);
   b.add(C.body, slab(rect(12.4, 18, 1.7, -.1, 0), 8.4, { bevel: [1, 0], corner: 1.7, seg: 5 }), at(0, 0, B - 9.9)); b.add(cavity(), rod(.95, .02), at(-1.1, 5.2, B - 9.9, BACK));      // oil hole
   b.add(cavity(), box(.06, 11.6, .5, .02), at(6.1, -2.6, B - 1.9)); b.add(cavity(), box(.06, .35, 6.8, .02), at(6.1, 3, B - 5.1));      // seams of the flap folded over the side
   b.add(cavity(), rod(2.15, .03), at(6.1, v, w, OUT)); b.add(C.body, rod(1.8, 10.4), at(6, v, w, OUT)); b.add(cavity(), rod(2.15, .03), at(-6.3, v, w, { ry: -UP })); b.add(C.steel, rod(1.75, .3), at(-6.2, v, w, { ry: -UP }));      // the shaft shows on both sides
   b.add(C.body, pillow(oval(6.7, 8.65, 64, 2.1), (x, y) => .35 + 3.5 * (1 - min(1, (x / 6.7) ** 2 + (y / 8.65) ** 2) ** 1.3), .3, [0, 0], 12), at(21.5, v, w));
 }
 function gripLock(b, C, at, { B, prev, mark, ...P }) {      // open gear: base plate with the block of the worm, helical brass gear, big thumb wheel
-  const v = 6.1, w = B - 5.7, y = -min(10.8, (prev || 25) - 13.6); hexBushing(b, C, at, 7.7, 1.2, 6.5, 2.1); post(b, C, at, P, 2.45, [[3, -.9], [2.5, -.25], [1.4, 0], [0, 0]]);
-  b.add(C.body, slab([[7.3, 10.9, .6], [-7.3, 10.9, .6], [-7.3, -1.5, 4], [-1.95, y - .4, 1.95], [0, y - 1.95, 1.95], [1.95, y - .4, 1.95], [7.3, -1.5, 4]], 2.3, { bevel: [.35, 0] }), at(0, 0, B - 2.3)); b.screw(C.steel, at(0, y, B - 2.9, BACK), 1.5, 'phillips', 'button', .6);
+  const v = 6.1, w = B - 5.7, y = -min(10.8, (prev || 25) - 13.6); hexBushing(b, C, at, 7.7, 1.2, 6.5, 1.85); post(b, C, at, P, 2.45, [[3, -.9], [2.5, -.25], [1.4, 0], [0, 0]]);
+  b.add(C.body, slab([[7.3, 10.9, .6], [-7.3, 10.9, .6], [-7.3, -1.5, 4], [-1.95, y - .4, 1.95], [0, y - 1.95, 1.95], [1.95, y - .4, 1.95], [7.3, -1.5, 4]], 2.3, { bevel: [.35, 0] }), at(0, 0, B - 2.3)); b.screw(C.body, at(0, y, B - 2.9, BACK), 1.5, 'phillips', 'button', .6);
   b.add(C.body, slab([[1.6, 1.9, .3], [10.2, 1.9, .9], [10.2, 11.1, 3.6], [1.6, 11.1, .4]], 14.6, { bevel: .35, corner: .4 }), at(-7.3, 0, B, OUT)); b.add(cavity(), rod(2.7, .03), at(-7.3, v, w, { ry: -UP })); b.add(C.steel, rod(1.8, .06), at(-7.3, v, w, { ry: -UP }));
   b.add(C.gear, warp(knurled(6.95, 5.9, { type: 'straight', pitch: 2.1, depth: 1, ends: .3 }), (x, y, z) => { const a = z * .045; return [x * cos(a) - y * sin(a), x * sin(a) + y * cos(a), z]; }), at(0, 0, B - 2.4, BACK)); b.add(C.body, rod(3.7, 3.4), at(0, 0, B - 8.2, BACK));
   b.add(C.body, knurled(8, 2.7, { type: 'straight', pitch: .85, depth: .22, ends: .35 }), at(0, 0, B - 11.4, BACK)); b.add(C.body, lathe([[7.6, 0], [7.85, .3], [7.85, .9, .3], [7, 1.75, 1], [0, 1.75]], 64, .2), at(0, 0, B - 13.7, BACK)); b.add(cavity(), rod(1.05, .03), at(0, 0, B - 15.45, BACK));
   for (const s of [1, -1]) mark('hipshot', 8.6, 0, s * 3.7, B - 15.45, C.s.hw, s < 0 ? PI : 0);      // twice round the hole, as on the real wheel
   b.add(C.body, lathe([[0, 0], [3.75, 0], [3.25, 6.4], [0, 6.4]], 40, .3), at(7.2, v, w, OUT)); b.add(C.body, lathe([[0, 0], [3.45, 0], [3.45, 1.6], [0, 1.6]], 40, .25), at(13.6, v, w, OUT)); ringOf(b, C, at, v, w, 15.2, 3.35, .8);
-  b.add(C.body, pillow(both([[0, 3.8, .4], [1.8, 4.3, 3], [3.7, 5.1, 3], [5.6, 6.25, 3], [7.5, 7.65, 3], [9.2, 8.9, 3], [10.4, 9.7, .5], [15.8, 9.7, .6], [16.35, 6], [16.6, 3], [16.7, 0]]), () => 3.2, .7, [11, 0]), at(16, v, w)); b.screw(C.steel, at(32.72, v, w, OUT), 2.4, 'phillips', 'csk', .02);
+  b.add(C.body, pillow(both([[0, 3.8, .4], [1.8, 4.3, 3], [3.7, 5.1, 3], [5.6, 6.25, 3], [7.5, 7.65, 3], [9.2, 8.9, 3], [10.4, 9.7, .5], [15.8, 9.7, .6], [16.35, 6], [16.6, 3], [16.7, 0]]), () => 3.2, .7, [11, 0]), at(16, v, w)); b.screw(C.body, at(32.72, v, w, OUT), 2.4, 'phillips', 'csk', .02);
 }
 // r: radius of the post where the string winds, room: lower and upper end of that groove for a post of height h, h: tops of the posts over the face, from the nearest to the farthest
 const TUNERS = {
@@ -128,34 +128,37 @@ function headstock(b, C) {
 // String retainer bar behind a locking nut on an angled head
 function barOver(b, C, M, ways) {
   const Y = C.L.nut.Y + BAR.Y, z = C.L.head.faceZ + BAR.low, at = (x, y, h, o) => M.clone().multiply(place(x, Y + y, z + h, o));
-  b.add(C.body, box(47, 5.2, 4.6, .7), at(0, 0, 2.3)); for (const x of [-14.4, 14.4]) { b.add(C.steel, rod(1.5, BAR.low + 1), at(x, 0, -BAR.low - .5)); b.screw(C.body, at(x, 0, 5.2), 2.2, 'phillips', 'button', .6); }
+  b.add(C.body, slab(rect(47, 5.2, .5), 4.6, { bevel: [.5, 1], corner: .5, seg: 5 }), at(0, 0, 0)); for (const x of [-14.4, 14.4]) { b.add(C.steel, rod(1.5, BAR.low + 1), at(x, 0, -BAR.low - .5)); b.add(cavity(), rod(2.1, .03), at(x, 0, 4.58)); b.screw(C.body, at(x, 0, 4.68), 1.85, 'phillips', 'csk'); }
   return Object.fromEntries(ways.map(({ t, xAt }) => [t.i, [xAt(Y - 2.4), Y - 2.4, z - t.d / 2 - .02]]));      // the strings bend at its front edge
 }
-// String tree over the two strings with the farthest posts: a bent strip on a spacer, its wings hold the strings down
+// String tree over the two strings with the farthest posts: a strip screwed down on a spacer, its ends bent into an arch over each string
 function treeOver(b, C, M, pair) {
-  const Y = C.L.nut.Y + TREE.Y, x = (pair[0].xAt(Y) + pair[1].xAt(Y)) / 2, z = C.L.head.faceZ, foot = 2.9, D = 6.2, put = (y, h, o) => M.clone().multiply(place(x, Y + y, z + h, o));
-  const wing = u => { const a = min(1, max(0, (abs(u) - 1.8) / 1.5)); return (TREE.z - foot) * a * a * (3 - 2 * a) - .16 * max(0, abs(u) - 4.3) ** 2; }, us = steps(-5.8, 5.8, 40);
-  b.add(C.body, warp(slab([...us.map(u => [u, wing(u)]), ...us.reverse().map(u => [u, wing(u) + 1])], D, { bevel: .25, corner: .3 }), (u, h, y) => [u, h, D / 2 + (y - D / 2) * lerp(.76, 1, min(1, abs(u) / 3.4))]), put(D / 2, foot, TAIL));
-  b.add(C.body, lathe([[0, 0], [2.6, 0], [2.1, .5], [2.1, foot], [0, foot]], 28), put(0, 0)); b.screw(C.steel, put(0, foot + 2), 2.2, 'phillips', 'button', 1);
-  return Object.fromEntries(pair.map(({ t, xAt }) => [t.i, [xAt(Y - 2.9), Y - 2.9, z + TREE.z - t.d / 2 - .02]]));      // bent at the edge towards the nut
+  const Y = C.L.nut.Y + TREE.Y, [x0, x1] = pair.map(w => w.xAt(Y)), x = (x0 + x1) / 2, o = abs(x1 - x0) / 2, z = C.L.head.faceZ, foot = 2.9, T = .4, D = 5.4, top = TREE.z + T, R = max(.95, ...pair.map(w => w.t.d / 2 + T + .15)), put = (y, h, m) => M.clone().multiply(place(x, Y + y, z + h, m));
+  const half = [[o - R, foot + T, .6], [o - R, top, .98 * R], [o + R, top, .98 * R], [o + R, top - R - .45]], P = rounded([...half.map(([u, h, r]) => [-u, h, r]).reverse(), ...half], .2, false), off = k => P.map(q => [q.x + k * q.nx, q.y + k * q.ny]);
+  b.add(C.body, slab([...off(T), ...off(-T).reverse()], D, { bevel: .2, corner: .15 }), put(D / 2, 0, TAIL));
+  b.add(C.body, lathe([[0, 0], [2.6, 0], [2.1, .5], [2.1, foot], [0, foot]], 28), put(0, 0)); b.screw(C.body, put(0, foot + 2 * T + 1), 2.1, 'phillips', 'button', .95);
+  return Object.fromEntries(pair.map(({ t, xAt }) => [t.i, [xAt(Y - 2.5), Y - 2.5, z + TREE.z - t.d / 2 - .02]]));      // bent at the edge towards the nut
 }
-// Floyd Rose locking nut, R2: base on its shelf, three clamping blocks with a hex screw each, all following the fretboard radius
+// Floyd Rose locking nut, R2: base on its shelf with a channel for each string, three clamps with a counterbored hex screw each, all following the fretboard radius
 function lockingNut(b, C) {
-  const { L } = C, w = L.nut.half - .05, Y = L.nut.Y, rest = 1.52, top = (x, y) => L.boardZ(x, Y) + rest - LOCK.fall * y, n = 14, xs = steps(-w, w, n), H = 5;
+  const { L } = C, w = L.nut.half - .05, Y = L.nut.Y, rest = 1.52, top = (x, y) => L.boardZ(x, Y) + rest - LOCK.fall * y, n = 14, xs = steps(-w, w, n), H = 5, on = (x, y, z) => place(x, Y + y, top(x, y) + z, { rx: -Math.atan(LOCK.fall), ry: x / L.radiusAt(Y) });
   b.add(C.body, warp(slab([...xs.map(x => [x, 0]), ...xs.reverse().map(x => [x, LOCK.len])], H, { bevel: [0, .35], corner: .4 }), (x, y, z) => [x, Y + y, z < H / 2 ? LOCK.z + z : top(x, y) + z - H]));
+  const sides = [.2 - w, ...L.strings.flatMap(t => [-1, 1].map(k => t.nut[0] + k * (t.d / 2 + .3))), w - .2];      // lands between the channels, before and behind the clamps
+  for (let i = 0; i < sides.length; i += 2) for (const [y, l] of [[1.2, 1.8], [14.9, 1.6]]) b.add(C.body, box(sides[i + 1] - sides[i], l, 1.7, .3), on((sides[i] + sides[i + 1]) / 2, y, -.1));
   for (let i = 0; i < L.n; i += 2) {
-    const a = L.strings[i], c = L.strings[i + 1], x = (a.nut[0] + c.nut[0]) / 2, m = place(x, Y + 8.6, top(x, 8.6) + max(a.d, c.d), { rx: -Math.atan(LOCK.fall), ry: x / L.radiusAt(Y) }), at = (z, o) => m.clone().multiply(place(0, 0, z, o));
-    b.add(C.body, slab(rect(11.2, 12, 1.1), 5, { bevel: [.3, 1], corner: 1.1, seg: 4 }), at(0)); b.add(cavity(), rod(4.3, .05), at(5)); b.screw(C.body, at(6.2), 3.8, 'hex', 'cap', 1.2);
+    const a = L.strings[i], c = L.strings[i + 1], m = on((a.nut[0] + c.nut[0]) / 2, 8, max(a.d, c.d)), at = (z, o) => m.clone().multiply(place(0, 0, z, o));
+    b.add(C.body, slab(rect(11.3, 46.4), 4.9, { bevel: [.2, 1.35], holes: [circle(3.35, 0, 0, 44).map(([x, y]) => [x, 4 * y])], inner: .2, seg: 5 }), at(0, { s: [1, .25, 1] }));      // built four times as long: the flanks are rounded, the ends nearly sharp
+    b.add(cavity(), rod(3.4, .05), at(2.6)); b.screw(C.body, at(5.25), 2.85, 'hex', 'cap');
   }
 }
 
 // ---- body hardware ----
 const BOLT = 7.2;      // radius of a ferrule's recess
 function neckJoint(b, C) {
-  const { L, surf, steel } = C, P = L.neckPlate, down = (x, Y, h, o) => place(x, Y, surf.back(x, Y) - h, { ...BACK, ...o });
+  const { L, surf } = C, P = L.neckPlate, down = (x, Y, h, o) => place(x, Y, surf.back(x, Y) - h, { ...BACK, ...o });
   if (P) {
     b.add(C.bright, slab(rect(P.w, P.h, 4.5, P.x, P.Y), 1.5, { bevel: [.4, 0] }), place(0, 0, surf.back(P.x, P.Y) - 1.5));
-    for (const [x, Y] of L.bolts) b.screw(steel, down(x, Y, 3.4, { rz: x + Y }), 4.6, 'phillips', 'button', 2);
+    for (const [x, Y] of L.bolts) { b.add(cavity(), rod(4.25, .02), down(x, Y, 1.5)); b.screw(C.bright, down(x, Y, 3.15, { rz: x + Y }), 4.05, 'phillips', 'button', 1.6); }      // oval heads in countersunk holes
   } else for (const [x, Y] of L.bolts) {                                                       // drilled straight, so the rims show in a sloping heel
     b.add(C.body, lathe([[BOLT + .1, -3.4], [BOLT + .1, -.5], [BOLT - .4, -.1], [5.9, -.4, .3], [5.4, -1.9], [0, -1.9]], 48), down(x, Y, 0)); b.screw(metal(C.s.hw, 'satin'), down(x, Y, .1, { rz: x * 7 }), 5.2, 'phillips', 'button', 2);
   }
@@ -165,7 +168,7 @@ function strapButtons(b, C) {
     const x = -sin(q.angle), y = cos(q.angle), m = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(y, -x, 0), new THREE.Vector3(x, y, 0)).setPosition(q.x - x * .8, q.Y - y * .8, -22);
     b.add(plastic('#17171a', { gloss: .05 }), lathe([[0, 0], [7.2, 0], [7.2, 2], [0, 2]], 36, .5), m);
     b.add(C.bright, lathe([[5.8, 2], [5.8, 3], [3.8, 4.8, 1.5], [3.8, 8.6, 1.5], [7, 10.6, .8], [7, 12, .8], [5.6, 13, 1], [0, 13]], 40), m);
-    b.screw(C.steel, m.clone().multiply(place(0, 0, 14.2)), 3.4, 'phillips', 'button', 1.2);
+    b.screw(C.bright, m.clone().multiply(place(0, 0, 14.2)), 3.4, 'phillips', 'button', 1.2);
   }
 }
 

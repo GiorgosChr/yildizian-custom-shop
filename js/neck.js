@@ -291,12 +291,14 @@ function dropHole({ nut, boardZ, bridge }, F) {
   const inner = sheet(range(70).map(i => { const e = (1 - Math.cos(i * Math.PI)) / 2, Y = at(e), w = Math.max(.02, DROP.w * DROP.half(e)); return [[-w, Y, z(w, Y)], ...range(36, -1, 1).map(k => [k * w * .995, Y, floor(k * w, Y)]), [w, Y, z(w, Y)]]; }));
   return { cut, inner };
 }
+// The RG's cover, seen from the front. Behind a locking nut it starts after the string retainer bar
+const onCover = ({ nut, head, bridge }) => (x, y) => [head.reversed ? -x : x, nut.Y + y + (bridge.lock ? 31.5 : 8.5)];
+export const trussCover = L => [[-18.6, 0], [18.6, 0], [17.4, 4.3], [8.2, 36.4], [-5.2, 32.4], [-17.8, 4.8]].map(p => onCover(L)(...p));
 function trussHead(s, L, { F, drop }, add) {
   const { nut, head, bridge: { lock } } = L, M = headMatrix(L), g = new THREE.Group(), b = batch();
   if (drop) { add(drop.inner, plastic('#111113', { gloss: .55, coat: .6 })); return; }
-  const d = lock ? 0 : -19, at = (x, Y) => [x, Y + nut.Y - 647.7 + d], P = [[-18.6, 675.2], [18.6, 675.2], [17.4, 679.5], [8.2, 711.6], [-5.2, 707.6], [-17.8, 680]].map(p => at(...p)), black = plastic('#0f0f11', { gloss: .7, coat: .6 });
-  b.add(black, slab(P, 1.5, { bevel: [0, .4], corner: 1.1 }), place(0, 0, head.faceZ));
-  for (const [x, Y] of [[6.6, 708], [-14, 679.4], [14, 679.4]]) { const [X, y] = at(x, Y); b.screw(metal('black', 'polished'), place(X, y, head.faceZ + 2.1), 1.9, 'phillips', 'button'); }
+  b.add(plastic('#0f0f11', { gloss: .7, coat: .6 }), slab(trussCover(L), 1.5, { bevel: [0, .4], corner: 1.1 }), place(0, 0, head.faceZ));
+  for (const p of [[6.6, 32.8], [-14, 4.2], [14, 4.2]]) { const [x, Y] = onCover(L)(...p); b.screw(metal('black', 'polished'), place(x, Y, head.faceZ + 2.1), 1.9, 'phillips', 'button'); }
   if (lock) add(sheet(range(10, F.from + .5, 28).map(y => [-9.2, 9.2].map(x => [x, nut.Y + y, F.z(y) + .06]))).applyMatrix4(M), cavity());      // the channel behind the locking nut
   b.into(g); g.applyMatrix4(M); add(g);
 }
@@ -311,8 +313,8 @@ function trussWheel(L, add) {
   put(cavity(), lathe([[r - 2.5, .5], [r - 2.5, len - .5]], 32)); put(steel, lathe([[0, -.9], [2.3, -.9, .4], [2.3, .2]], 32)); put(steel, lathe([[2.9, len - .2], [2.9, len + 5]], 32)); add(b.into(new THREE.Group()));
 }
 
-// The owner's logo, where tuners and string tree leave the head free: width, x and height above the nut of its middle, slant. For the usual and the reversed head, then the same for left-handed guitars, where it reads from the tip to the nut. In black or white, whichever shows better on the face
-const LOGO = { strat: [[68, 28.2, 86, .14], [68, -27.5, 84, -.14], [68, 23.7, 98, .1], [68, -25.2, 94, -.14]], tele: [[62, 20.8, 114, 0], [57, -20.8, 111, .07], [57, 22.2, 102, .07], [57, -23, 100, -.1]], rg: [[70, 20, 84, .1], [70, -20.7, 82, -.07], [70, 19.2, 96, 0], [70, -20.7, 79, -.07]] };
+// The owner's logo, where tuners, string tree and truss rod cover leave the head free: width, x and height above the nut of its middle, slant. For the usual and the reversed head, then the same for left-handed guitars, where it reads from the tip to the nut. In black or white, whichever shows better on the face
+const LOGO = { strat: [[68, 28.2, 86, .14], [68, -27.5, 84, -.14], [68, 23.7, 98, .1], [68, -25.2, 94, -.14]], tele: [[62, 20.8, 114, 0], [57, -20.8, 111, .07], [57, 22.2, 102, .07], [57, -23, 100, -.1]], rg: [[70, 20, 88, .14], [70, -20, 92, -.07], [70, 19.2, 96, 0], [70, -20, 94, -.07]] };
 export const logoAt = (s, head) => LOGO[head.key][+head.reversed + 2 * (s.hand === 'left-handed')];
 function headLogo(s, L, spec, treat, add) {
   const { head } = L, [w, x, y, slant] = logoAt(s, head), wood = treat === 'none' ? WOODS[spec.wood].a : opt(s, 'treat').c[0];

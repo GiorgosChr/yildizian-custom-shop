@@ -143,7 +143,7 @@ const on = (nz, x = 90, y = 60) => [[-x, y, nz < 0 ? -44 : 0, nz], [x, y, nz < 0
 const LOOK = [
   ['shape hand', 'hero', () => ends(0)], ['scale frets', 'front', () => ends(1)],
   ['joint', 'heel', () => [[0, 200, -30, -1]], 1300], ['body pieces ash', 'back', () => on(S.topType === 'none' ? 0 : -1)], ['relic', 'front', () => on(0)],
-  ['topType top grade match splat splatStyle flake flakeStyle guard', 'front', () => on(1)], ['edges edgeSize binding fhole', 'body', () => on(1), 1500], ['armCut', 'arm', () => [[-125, -60, -6, 1, -1]], 1500], ['bellyCut', 'belly', () => [[-112, 100, -40, -1, -1]], 1500], ['hornCut', 'horn', () => [[112, 235, -40, -1, 1]], 1500],
+  ['topType top grade match splat splatStyle flake flakeStyle guard', 'front', () => on(1)], ['edges edgeSize binding fhole', 'body', () => on(1), 1500], ['armCut', 'arm', () => [[-125, -60, -6, 1, -1]], 1500], ['bellyCut', 'belly', () => [[-112, 100, -40, -1, -1]], 1500],
   ['finish trans burst solid metal sparkle special customColor customKind', 'front', () => on(onBack(/^match-top/))], ['crack under', () => S.crack === 'back' ? 'back' : 'front', () => on(S.crack === 'back' ? -1 : 1)], ['coat', () => /body/.test(S.coat) ? 'back' : 'front', () => on(/body/.test(S.coat) ? -1 : onBack(/^match-top/))], ['cali caliW edge edgeW', 'front', () => on(onBack(/with-bursts/))],
   ['rear cover', 'back', () => on(-1)], ['tremCover', 'back', () => [[0, 36, -44, -1]]],
   ['profile', 'neck', () => [[0, L.fretAt(6, 0), -20, -1]], 1100], ['neck neckFin', 'back', () => [[0, L.end + 200, -20, -1]]], ['head reverse overlay headFin nut tuners', 'head', () => [[0, L.nut.Y + 12, 2, 1], [0, L.top - 30, -4, 1]], 900],

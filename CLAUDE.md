@@ -12,7 +12,7 @@ GitHub Pages serves the root of `main`, so **a push to `main` publishes the site
 | --- | --- |
 | `node test.mjs` | Links, scale lengths, string heights, tuner places, the logo's place, contours, pickguards and overlapping parts in about 430 builds. 7 seconds, needs Node 22.15 or newer. Run it after every change. |
 | `node .claude/skills/look/shot.mjs '[{"view":"front"},{"s":"+top=flamed-maple","view":"body"}]'` | Pictures of any build from any side on one sheet. Look at them after every visible change. |
-| `node .claude/skills/look/sweep.mjs top finish` | Builds every option of these groups. Without names all of them, on all three bodies (a minute or two). |
+| `node .claude/skills/look/sweep.mjs top finish` | Builds every option of these groups. Without names all of them, on all three bodies (about three minutes). |
 | `node .claude/skills/look/page-test.mjs` | Uses the page like a visitor: links, dragging, touch, export. |
 | `python3 -m http.server` | Opens the site locally. Modules don't load from `file://`. |
 
@@ -35,7 +35,7 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 - Every headstock also comes reversed.
 - Fretboard radius can be chosen, also compound (rounder at the nut).
 - Six strings, 22 or 24 frets, always steel. Scale 25.5", 26.5" or 27", or baritone: 28", 28 5/8" or 29.75". A baritone gets 24 frets and thicker strings; the bridge stays where it is and the neck gets longer.
-- Body contours have sliders in mm: forearm, belly, the back of the lower horn, and the width of the edges. Each body starts with the contours it usually has.
+- Body contours have sliders in mm: forearm, belly and the width of the edges. No contour on the horn. Each body starts with the contours it usually has.
 - The body blank is 1 or 2 pieces.
 - Woods are only these. Body: alder, basswood, swamp ash, ash, mahogany, poplar. Tops: flamed, quilted, spalted, flamed spalted and plain maple, poplar burl. Necks: maple with the pinstriped walnut stripe, maple, walnut, mahogany, roasted maple, and the 5 and 7-piece mixes of maple, walnut and mahogany. Fretboards: ebony (also with less colour variation), royal and pale moon ebony, rosewood, and maple, birdseye and flamed maple, each also roasted.
 - The headstock's face is the neck wood, the fretboard wood, the body's top or any of the top woods.
@@ -82,7 +82,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 | `js/finish.js` | Body finish in two passes: the bare wood, then everything sprayed on it |
 | `js/relic.js` | Wear: on the body (shader used by finish.js), on necks, heads and fretboards (`wornPart`), on metal and plastic (`PARTS_GLSL`) |
 | `js/bake.js`, `js/materials.js`, `js/parts.js` | Shader to texture; metals and plastics; geometry helpers |
-| `js/scene.js` | Lights, reflections (bright metal has its own, or chrome looks grey from the front), camera, mouse and touch, stills. Its first lines document the viewer |
+| `js/scene.js` | Lights, reflections (bright metal has its own, or chrome looks grey from the front; both are mirrored for left-handed guitars), camera, mouse and touch, stills. Its first lines document the viewer |
 | `js/app.js` | The page: option panel, search, undo, automatic camera, export |
 
 ## Rules and traps
@@ -99,7 +99,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 
 ## The sister site
 
-`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. Made here and not there yet: the reflections of bright metal (`studioEnvironment` in scene.js), and painted heads and necks in exactly the body's translucent colour (`paintMaterial` in finish.js).
+`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. Made here and not there yet: the reflections of bright metal and the mirrored studio for left-handed guitars (`studioEnvironment` and `furnish` in scene.js), the views turned out of the glare (`VIEWS`), and painted heads and necks in exactly the body's translucent colour (`paintMaterial` in finish.js).
 
 ## Known limits
 

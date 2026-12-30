@@ -72,14 +72,14 @@ for (const head of ids('head')) for (const reverse of ids('reverse')) for (const
   H.posts.forEach((p, i) => { assert(inside(H.outline, [p.x, p.Y]) && away(H.outline, [p.x, p.Y]) > 7, `${head} ${reverse}: post ${i} at the edge`); if (i) assert(Math.hypot(p.x - H.posts[i - 1].x, p.Y - H.posts[i - 1].Y) > 21, `${head}: posts ${i - 1} and ${i} too close`); });
   if (!H.tilt) for (const t of L.strings) assert(H.posts[t.i].Y > L.nut.Y + 15, 'post before the nut');
 }
-// the logo lies on the headstock, clear of its edge and of the tuners
+// the logo lies on the headstock, clear of its edge, the tuners and the truss rod cover
 for (const head of ids('head')) for (const reverse of ids('reverse')) for (const hand of ids('hand')) {
-  setMirrored(hand === 'left-handed'); const s = D.normalise({ head, reverse, hand }), L = layout(s), H = L.head, [w, x, y, slant] = neck.logoAt(s, H), a = Math.PI / 2 + slant, p = logo('yildizian', w).attributes.position;
-  for (let i = 0; i < p.count; i++) { const q = [x + p.getX(i) * Math.cos(a) - p.getY(i) * Math.sin(a), L.nut.Y + y + p.getX(i) * Math.sin(a) + p.getY(i) * Math.cos(a)]; assert(inside(H.outline, q) && away(H.outline, q) > 2, `${head} ${reverse}: logo over the edge`); for (const t of H.posts) assert(Math.hypot(t.x - q[0], t.Y - q[1]) > 7.5, `${head} ${reverse}: logo under a tuner`); }
+  setMirrored(hand === 'left-handed'); const s = D.normalise({ head, reverse, hand, bridge: 'floyd-rose-original' }), L = layout(s), H = L.head, cover = H.tilt && neck.trussCover(L), [w, x, y, slant] = neck.logoAt(s, H), a = Math.PI / 2 + slant, p = logo('yildizian', w).attributes.position;
+  for (let i = 0; i < p.count; i++) { const q = [x + p.getX(i) * Math.cos(a) - p.getY(i) * Math.sin(a), L.nut.Y + y + p.getX(i) * Math.sin(a) + p.getY(i) * Math.cos(a)]; assert(inside(H.outline, q) && away(H.outline, q) > 2, `${head} ${reverse}: logo over the edge`); for (const t of H.posts) assert(Math.hypot(t.x - q[0], t.Y - q[1]) > 7.5, `${head} ${reverse}: logo under a tuner`); if (cover) assert(!inside(cover, q) && away(cover, q) > 2, `${head} ${reverse}: logo under the truss rod cover`); }
 }
 // the deepest contours still leave wood between them
 for (const shape of ids('shape')) for (const edges of ids('edges')) {
-  const s = D.normalise({ ...model(shape), armCut: 20, bellyCut: 28, hornCut: 18, edges, edgeSize: 12 }), { frame: F, rails: R } = bodySurface(s, layout(s));
+  const s = D.normalise({ ...model(shape), armCut: 20, bellyCut: 28, edges, edgeSize: 12 }), { frame: F, rails: R } = bodySurface(s, layout(s));
   for (let i = 0; i < F.m; i++) assert(R.top.base(F.x[i], F.y[i]) - R.back.base(F.x[i], F.y[i]) - R.top.a[i] - R.back.a[i] > 3, `${shape}, ${edges} edges: the contours meet`);
 }
 // the pickguard keeps clear of the bridge and lies on the body

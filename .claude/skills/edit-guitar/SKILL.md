@@ -12,7 +12,7 @@ description: Change how the guitar looks or what can be chosen. Add, change or r
 ## An option
 
 1. **`js/data.js`**: add it to its group in `SECTIONS`, or add a group with `G(id, label, ui, options, extras)`.
-   - `ui` is `chips`, `swatch` (every option needs a colour or a wood), `wood`, `select`, `range` or `color`.
+   - `ui` is `chips`, `swatch` (every option needs a colour or a wood), `wood`, `select`, `range` (a slider, needs `min` and `max`) or `color`.
    - Options can be written `'Name #hex #hex; Name'`. The id is the slug of the name.
    - Extras of a group: `def`, `when: s => …` (when it is shown), `hint`, `min` and `max`. Extras of an option: `when`, `also: { group: 'id' }` (set together with it), `from` (its thumbnail copies the choice of another group), `section` (its thumbnail is a cut through the neck, drawn by `sectionSwatch` in neck.js).
    - The `def` of a new group must look like the guitar did before, because every saved link gets it.
@@ -57,7 +57,7 @@ Colours go in `TRANS`, `BURSTS`, `SOLIDS`, `METALS`, `SPARKLES` or `SPECIALS`. T
 
 - Its position belongs in `js/layout.js`, never in the part itself.
 - A bridge is `BR(name, front, back, half, { arm, lock, tele })` in data.js: in mm from the saddles to its front and back edge, its half width, and whether it has an arm, a locking nut or a Tele plate. Pickguard, pickups and covers are placed from these. Its model goes into bridges.js.
-- Contours: `CARVE` in surface.js holds the line where each one starts, the sliders (`armCut`, `bellyCut`, `hornCut`, `edgeSize`) how deep it goes. `MODELS` sets the usual depth of each body.
+- Contours: `CARVE` in surface.js holds the line where each one starts, the sliders (`armCut`, `bellyCut`, `edgeSize`) how deep it goes. `MODELS` sets the usual depth of each body.
 - Lettering is `logo(name, width)` from logos.js with `engraved(hardware colour)` on metal; it lies flat and faces +z. Trace a new logo from the maker's own picture. The logo on the headstock has its place in `LOGO` (neck.js), and test.mjs checks that it keeps clear of the edge and the tuners.
 - A body shape needs an outline in `SHAPES`, places in `SPOTS` (layout.js), an edge and carving (surface.js), a set of parts in `MODELS` and, if it has one, a pickguard in `GUARDS`. A headstock needs an outline and the tuner posts in `HEADS` (shapes.js).
 - parts.js has the shapes: `slab`, `lathe`, `loft`, `tube`, `knurled`, `spring`, `screw`. Collect them with `batch()`, which merges them into one mesh per material.

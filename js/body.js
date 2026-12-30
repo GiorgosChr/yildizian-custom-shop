@@ -155,7 +155,7 @@ export function bodyMesh(s, L, surf, holes) {
   });
   for (let r = 0, y = L.bottom; y < L.bottom + 500; y += 4.4, r++) for (let x = -200 + r % 2 * 2.5; x < 200; x += 5) { const q = near(x, y); if (q.d > 3) grid.push({ x, y, q }); }
   const fine = side => {                         // rows of points along the facet edges take the place of the grid there
-    const p = surf.creases[side].flatMap(([x, y, u, v, wall = 0]) => [-3, -1.5, 0, 1.5, 3, ...Array.from({ length: Math.ceil(wall / 1.6) }, (_, i) => 3 + 1.6 * (i + 1))].map(d => ({ x: x + u * d, y: y + v * d, q: near(x + u * d, y + v * d) }))).filter(p => p.q.d > 3), taken = new Set(), cell = (p, i = 0, j = 0) => `${Math.floor(p.x / 2.2) + i},${Math.floor(p.y / 2.2) + j}`;
+    const p = surf.creases[side].flatMap(([x, y, u, v, k]) => { const n = Math.max(2, Math.ceil(k / 2.5)); return Array.from({ length: 2 * n + 1 }, (_, i) => (i / n - 1) * k * 1.1).map(d => ({ x: x + u * d, y: y + v * d, q: near(x + u * d, y + v * d) })); }).filter(p => p.q.d > 3), taken = new Set(), cell = (p, i = 0, j = 0) => `${Math.floor(p.x / 2.2) + i},${Math.floor(p.y / 2.2) + j}`;
     for (const a of p) for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) taken.add(cell(a, i, j)); return [...p, ...grid.filter(a => !taken.has(cell(a)))];
   };
   const top = face(F, rails.top, surf.top, 1, cuts.filter(c => c.side !== 'back'), near, fine('top')), back = face(F, rails.back, surf.back, -1, cuts.filter(c => c.side === 'back'), near, fine('back'));

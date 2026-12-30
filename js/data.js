@@ -109,9 +109,9 @@ export const pickupKinds = s => LAYOUTS[s.puLay].split(',').map(k => ({ h: 'humb
 
 // ---- what each body comes with. Picking a body sets all of these; woods and finish stay ----
 const MODELS = {
-  stratocaster: { edges: 'original', armCut: 15, bellyCut: 26, hornCut: 0, head: 'strat-style', reverse: 'standard', headFin: 'natural', profile: 'rounded-c', joint: 'neck-plate', frets: '22', radius: '9.5', pu: 'single-coils', puLay: 'sss', puSingle: 'parchment', controls: '3', knob: 'numbered-parchment', switch: '5-way-blade', tipCol: 'parchment', jack: 'boat-plate-on-the-top', guard: 'parchment-3-ply', bridge: 'gotoh-510-tremolo', tremCover: 'parchment', tuners: 'gotoh-sg381-locking' },
-  telecaster: { edges: 'original', armCut: 0, bellyCut: 0, hornCut: 0, head: 'tele-style', reverse: 'standard', headFin: 'natural', profile: 'rounded-c', joint: 'neck-plate', frets: '22', radius: '9.5', pu: 'single-coils', puLay: 'ss', puSingle: 'black', controls: '2', knob: 'metal', switch: '3-way-blade', tipCol: 'black', jack: 'side-cup', guard: 'black-3-ply', bridge: 'gotoh-tele-bridge-3-brass-saddles', tuners: 'gotoh-sd91-vintage' },
-  rg: { edges: 'original', armCut: 10, bellyCut: 19, hornCut: 0, head: 'rg-style', reverse: 'standard', headFin: 'painted-body-colour', profile: 'thin-flat-d', joint: 'bolts-with-ferrules', frets: '24', radius: '16', pu: 'passive-humbuckers', puLay: 'hsh', puSingle: 'black', controls: '2', knob: 'metal', switch: '5-way-blade', tipCol: 'black', jack: 'side', guard: 'none', bridge: 'floyd-rose-original', tremCover: 'black', tuners: 'gotoh-sg381-locking' },
+  stratocaster: { edges: 'original', armCut: 15, bellyCut: 26, head: 'strat-style', reverse: 'standard', headFin: 'natural', profile: 'rounded-c', joint: 'neck-plate', frets: '22', radius: '9.5', pu: 'single-coils', puLay: 'sss', puSingle: 'parchment', controls: '3', knob: 'numbered-parchment', switch: '5-way-blade', tipCol: 'parchment', jack: 'boat-plate-on-the-top', guard: 'parchment-3-ply', bridge: 'gotoh-510-tremolo', tremCover: 'parchment', tuners: 'gotoh-sg381-locking' },
+  telecaster: { edges: 'original', armCut: 0, bellyCut: 0, head: 'tele-style', reverse: 'standard', headFin: 'natural', profile: 'rounded-c', joint: 'neck-plate', frets: '22', radius: '9.5', pu: 'single-coils', puLay: 'ss', puSingle: 'black', controls: '2', knob: 'metal', switch: '3-way-blade', tipCol: 'black', jack: 'side-cup', guard: 'black-3-ply', bridge: 'gotoh-tele-bridge-3-brass-saddles', tuners: 'gotoh-sd91-vintage' },
+  rg: { edges: 'original', armCut: 10, bellyCut: 19, head: 'rg-style', reverse: 'standard', headFin: 'painted-body-colour', profile: 'thin-flat-d', joint: 'bolts-with-ferrules', frets: '24', radius: '16', pu: 'passive-humbuckers', puLay: 'hsh', puSingle: 'black', controls: '2', knob: 'metal', switch: '5-way-blade', tipCol: 'black', jack: 'side', guard: 'none', bridge: 'floyd-rose-original', tremCover: 'black', tuners: 'gotoh-sg381-locking' },
 };
 
 // ---- groups. ui: chips | swatch | wood | select | range | color ----
@@ -140,7 +140,6 @@ export const SECTIONS = [
     // how much the contours take off at the edge of the body, in mm
     G('armCut', 'Forearm contour', 'range', null, { def: 15, min: 0, max: 20, hint: 'On the front, where the arm rests.' }),
     G('bellyCut', 'Belly cut', 'range', null, { def: 26, min: 0, max: 28, hint: 'On the back, at the waist.' }),
-    G('hornCut', 'Horn contour', 'range', null, { def: 0, min: 0, max: 18, hint: 'On the back of the lower horn, for reaching the highest frets.' }),
     G('binding', 'Body binding', 'chips', [...L('None; Natural Top Wood'), ...L('Natural Top Wood on Bevel', { when: s => s.edges !== 'original' }), ...L('Deep Natural Top Wood; Multi-Layer; Black; White; Cream; Abalone')]),
     G('fhole', 'F-hole', 'chips', 'None; F-hole', { when: is('shape', 'telecaster') }),
   ]],

@@ -189,12 +189,12 @@ const MODES = { black: 1, baked: 2, 'black-denim': 3, 'painted-white': 4 };
 const COATS = { raw: [0, {}], oil: [.7, { clearcoat: .15, clearcoatRoughness: .5 }], satin: [.8, { clearcoat: .5, clearcoatRoughness: .36, specularIntensity: .5 }], gloss: [1, { clearcoat: 1, clearcoatRoughness: .04, specularIntensity: .22 }] };
 
 // Material for wooden parts. spec: a WOODS id, or a NECKS option ({ wood, stripes }).
-// o: { region: [x0, Y0, w, h] in mm, finish: 'raw' | 'oil' | 'satin' | 'gloss', treat?: fretboard treatment id, tint?: '#hex' stain, half?: half width the stripes refer to, ppm?, shift?: mm across the board: 62 cathedral grain, 200 straight grain }
+// o: { region: [x0, Y0, w, h] in mm, finish: 'raw' | 'oil' | 'satin' | 'gloss', treat?: fretboard treatment id, half?: half width the stripes refer to, ppm?, shift?: mm across the board: 62 cathedral grain, 200 straight grain }
 // The geometry's uv must be the planar position in mm (u = x, v = Y). Cached: never dispose it.
-export function woodMaterial(spec, { region = [-60, -330, 120, 1300], finish = 'satin', treat = 'none', tint, half = 34, ppm = 6, shift = 62 } = {}) {
+export function woodMaterial(spec, { region = [-60, -330, 120, 1300], finish = 'satin', treat = 'none', half = 34, ppm = 6, shift = 62 } = {}) {
   const { wood: id, stripes = [] } = typeof spec === 'string' ? { wood: spec } : spec;
-  return keep('wood' + JSON.stringify([id, stripes, region, finish, treat, tint, half, ppm, shift]), () => {
-    const dyed = MODES[treat] ? null : tint || TINTS.find(t => t.id === treat)?.c[0], [coat, look] = COATS[finish];
+  return keep('wood' + JSON.stringify([id, stripes, region, finish, treat, half, ppm, shift]), () => {
+    const dyed = MODES[treat] ? null : TINTS.find(t => t.id === treat)?.c[0], [coat, look] = COATS[finish];
     const b = bake({ region, ppm, key: 'wood part', frag: PART_GLSL, uniforms: { ...woodUniforms([id, ...stripes.map(s => s[0])]), halfW: half, shift: photos[id] ? 0 : shift, lit: 0, coat, mode: MODES[treat] || 0, dye: dyed ? new THREE.Vector4(...lin(dyed).toArray(), .93) : new THREE.Vector4(0, 0, 0, 0), lam: [0, 1, 2].map(i => stripes[i] ? new THREE.Vector4(stripes[i][1], stripes[i][2], 1, 0) : new THREE.Vector4()) } });
     for (const t of [b.color, b.normal, b.orm]) { t.repeat.set(1 / region[2], 1 / region[3]); t.offset.set(-region[0] / region[2], -region[1] / region[3]); }
     return new THREE.MeshPhysicalMaterial({ name: 'wood ' + id, map: b.color, normalMap: b.normal, roughnessMap: b.orm, ...look });

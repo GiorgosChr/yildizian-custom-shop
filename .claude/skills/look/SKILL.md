@@ -22,7 +22,7 @@ Then open the printed file with the Read tool. A list can also come from a file:
 | Key | Meaning |
 | --- | --- |
 | `s` | The build. Empty: the one the site opens with. `a=b&c=d`: a link, everything else at its default. `+a=b`: the opening build with changes |
-| `view` | hero, front, back, bass, treble, body, bridge, head, heel, neck, jack, controls, board, radius, dots, pickups or truss |
+| `view` | hero, front, back, bass, treble, body, arm, belly, bridge, head, heel, neck, jack, controls, board, radius, dots, pickups or truss |
 | `cam` | Instead of `view`: `{"az":25,"el":-18,"dist":420,"target":[60,-20,0]}`, degrees and mm. az 90 is the treble side, 180 the back |
 | `only` | Shows only some parts: `"neck,hardware"` (body, neck, hardware, electronics) |
 | `w`, `h`, `back` | Size in pixels and background colour |
@@ -40,7 +40,7 @@ Judge the pictures, don't just take them. Go close, look at front, back and edge
 | After changing | Run |
 | --- | --- |
 | Anything | `node test.mjs` |
-| Options, woods, finishes, parts | `node .claude/skills/look/sweep.mjs <group ids>`, without ids for all of them (a minute). `WITH='relic=heavy'` in front adds that to every build. `sweep.mjs random` tries 400 random combinations, for faults that need several options at once |
+| Options, woods, finishes, parts | `node .claude/skills/look/sweep.mjs <group ids>`, without ids for all of them (about three minutes). `WITH='relic=heavy'` in front adds that to every build. `sweep.mjs random` tries 400 random combinations, for faults that need several options at once |
 | The page, camera, mouse or export | `node .claude/skills/look/page-test.mjs`, or only some of `start drag touch export` |
 | The opening build or the look of the page | `node .claude/skills/look/preview.mjs`, which retakes `preview.jpg` for the README |
 
