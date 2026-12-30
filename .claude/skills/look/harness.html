@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>loading</title><style>canvas{width:600px;height:600px}</style><canvas id="c"></canvas>
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
+<script type="module">
+import { createViewer } from '/js/scene.js'; import { createGuitar } from '/js/guitar.js'; import { loadWoods } from '/js/woods.js'; import * as data from '/js/data.js';
+try {
+  const viewer = await createViewer(document.querySelector('#c')); await loadWoods(); const guitar = createGuitar(); viewer.setGuitar(guitar.root, guitar.update(data.decode('')));
+  // '' the starting build, 'a=b&c=d' a link, '+a=b' the starting build with changes
+  const state = s => s[0] === '+' ? data.normalise({ ...data.decode(''), ...Object.fromEntries(new URLSearchParams(s.slice(1))) }) : data.decode(s);
+  let last;
+  window.shoot = ({ s = '', view = 'front', cam, only, w = 560, h = 640, back = '#d9d8d4' }) => {
+    const t = performance.now(); viewer.setGuitar(guitar.root, guitar.update(state(s))); const ms = Math.round(performance.now() - t);
+    for (const [n, g] of Object.entries(guitar.groups)) g.visible = !only || only.split(',').includes(n);
+    if (cam) { viewer.setCamera(cam); viewer.render(1); }
+    const c = viewer.capture({ view: cam ? 'now' : view, width: w, height: h, background: back }), d = c.getContext('2d').getImageData(0, 0, w, h).data; let n = 0;
+    if (last?.length === d.length) for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - last[i]) + Math.abs(d[i + 1] - last[i + 1]) + Math.abs(d[i + 2] - last[i + 2]) > 18) n++;
+    const changed = last?.length === d.length ? (n / d.length * 400).toFixed(2) + '%' : null; last = d; return { c, ms, changed };
+  };
+  Object.assign(window, { viewer, guitar, data }); document.title = 'ready';
+} catch (e) { console.error(e.stack || e); document.title = 'failed'; }
+</script>

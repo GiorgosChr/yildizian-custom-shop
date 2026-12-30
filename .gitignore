@@ -1,0 +1,5 @@
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/skills/look/out/
+node_modules
+.DS_Store

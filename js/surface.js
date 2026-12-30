@@ -1,0 +1,97 @@
+// Body surface: heights of the top and back at (x, Y), and the rails (outline frame + edge widths) the mesh is built on.
+import { BODY_T } from './layout.js';
+// Edge treatments: [mm from the outline to where the top edge ends, depth at the outline, the same two for the back]. The real guitars': a Strat is rounded over by half an inch, a Tele by an eighth
+const EDGES = { stratocaster: [12, 12, 12, 12], telecaster: [3.2, 3.2, 3.2, 3.2], rg: [4.5, 4.5, 5, 5], beveled: [9, 4.8, 4, 4], rounded: [8, 8, 8, 8], sculpted: [18, 6.5, 13, 7.5] };
+export const edgesOf = s => s.edges === 'original' ? s.shape : s.edges, edgeWidth = s => EDGES[edgesOf(s)][0], topDrop = s => EDGES[edgesOf(s)][1];
+// Contours, from photos of the real guitars. arm: forearm facet on the top beyond a line through (x, Y) with outward normal (u, v); belly: on the back inside a circle. slope, and how softly they start (mm)
+const CARVE = {
+  stratocaster: { arm: [-88, -40, -.845, -.535, .2, 16], belly: [-251, 95, 186, .4, 9] },
+  telecaster: {},
+  rg: { arm: [-118, -69, -.812, -.583, .24, 2.2], belly: [-245, 92, 165, .34, 3] },
+};
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };      // C2 smooth step
+const ramp = (u, k) => u <= -k ? 0 : u >= k ? u : (u + k) ** 3 * (3 * k - u) / (16 * k ** 3);      // max(u, 0) with its corner rounded over ±k (C2)
+const cap = (v, m, k) => m - ramp(m - v, k);                                             // min(v, m), rounded
+
+// Edge cross-section in mm, from the wall inwards: [distance, depth below the surface, normal towards the middle, normal outwards from the surface]
+function profile(edges, w, a) {
+  const P = [];
+  if (edges === 'beveled') {                                                             // flat chamfer, corners softened with radii r (at the wall) and R (at the surface)
+    const al = Math.atan2(a, w), r = .9, R = 2.4, k = r * Math.tan((Math.PI / 2 - al) / 2), K = R * Math.tan(al / 2);
+    for (let i = 0; i <= 6; i++) { const t = i / 6 * (Math.PI / 2 - al); P.push([r - r * Math.cos(t), a + k - r * Math.sin(t), -Math.cos(t), Math.sin(t)]); }
+    for (let i = 0; i <= 6; i++) { const t = al * (1 - i / 6); P.push([w + K - R * Math.sin(t), R - R * Math.cos(t), -Math.sin(t), Math.cos(t)]); }
+    return P;
+  }
+  const n = edges === 'sculpted' ? 2.35 : 2, N = Math.max(8, Math.round(w * .9));        // quarter superellipse
+  for (let i = 0; i <= N; i++) {
+    const t = i / N * Math.PI / 2, c = Math.cos(t) ** (2 / n), q = Math.sin(t) ** (2 / n), gx = c ** (n - 1) / w, gz = q ** (n - 1) / a, l = Math.hypot(gx, gz);
+    P.push([w * (1 - c), a * (1 - q), -gx / l, gz / l]);
+  }
+  return P;
+}
+
+// Resamples the outline (denser in tight curves) and finds, for every point, the largest circle that fits inside the body there
+function frame(outline) {
+  const m = outline.length, th = new Float64Array(m), st = [0], turn = new Float64Array(m), at = i => outline[(i + m) % m];
+  for (let i = 0; i < m; i++) { const a = at(i - 2), b = at(i + 2); th[i] = Math.atan2(b[1] - a[1], b[0] - a[0]); st.push(st[i] + Math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1])); }
+  for (let i = 1; i < m; i++) th[i] += Math.round((th[i - 1] - th[i]) / (2 * Math.PI)) * 2 * Math.PI;
+  const len = st[m], total = 2 * Math.PI, ext = i => th[(i + m) % m] + total * Math.floor(i / m), h = len / m;
+  for (let i = 0; i < m; i++) { let a = 0; for (let k = 1; k <= 4; k++) a += ext(i + k) - ext(i - k); turn[i] = Math.abs(a) / (20 * h); }     // curvature
+  const dens = new Float64Array(m + 1); for (let i = 0; i < m; i++) { let g = 0; for (let k = -3; k <= 3; k++) g = Math.max(g, turn[(i + k + m) % m]); dens[i + 1] = dens[i] + (st[i + 1] - st[i]) * clamp(g / .06, 1 / 1.7, 1 / .3); }
+  const M = Math.ceil(dens[m]), F = { m: M, len, x: [], y: [], nx: [], ny: [], s: [], rho: [] };
+  for (let k = 0, i = 0; k < M; k++) {
+    const v = k * dens[m] / M; while (dens[i + 1] <= v) i++;
+    const f = (v - dens[i]) / (dens[i + 1] - dens[i]), a = at(i), b = at(i + 1), t = (ext(i - 1) + 2 * ext(i) + ext(i + 1)) / 4 * (1 - f) + (ext(i) + 2 * ext(i + 1) + ext(i + 2)) / 4 * f;
+    F.x.push(a[0] + (b[0] - a[0]) * f); F.y.push(a[1] + (b[1] - a[1]) * f); F.nx.push(-Math.sin(t)); F.ny.push(Math.cos(t)); F.s.push(st[i] + (st[i + 1] - st[i]) * f);
+  }
+  for (let i = 0; i < M; i++) {
+    let k = 0; for (let j = 0; j < M; j++) { const vx = F.x[j] - F.x[i], vy = F.y[j] - F.y[i], q = vx * vx + vy * vy; if (q > .5) k = Math.max(k, (vx * F.nx[i] + vy * F.ny[i]) / q); }
+    F.rho.push(1 / Math.max(2 * k, 1e-3));
+  }
+  return F;
+}
+// Lower envelope along the outline, then smoothed over about `r` mm, so edge widths change gradually
+function ease(F, a, r) {
+  const near = (i, f) => { for (const d of [-1, 1]) for (let k = d > 0 ? 1 : 0; k < F.m; k++) { const j = ((i + d * k) % F.m + F.m) % F.m, g = Math.abs(F.s[j] - F.s[i]), q = Math.min(g, F.len - g); if (q > 2.4 * r) break; f(j, q); } };
+  const low = a.map((_, i) => { let v = a[i]; near(i, (j, q) => { if (q < r) v = Math.min(v, a[j]); }); return v; });
+  return low.map((_, i) => { let v = 0, w = 0; near(i, (j, q) => { const k = Math.exp(-2 * q * q / (r * r)) * (Math.abs(F.s[(j + 1) % F.m] - F.s[j]) % (F.len / 2)); v += k * low[j]; w += k; }); return v / w; });
+}
+
+let last = {};
+export function bodySurface(s, L) {
+  const key = [L.outlineKey, s.edges, s.joint, s.jack, s.guard].join(); if (last.key === key) return last.surf;
+  const { arm, belly } = CARVE[s.shape], rg = s.shape === 'rg', F = frame(L.outline), edges = edgesOf(s), sculpted = edges === 'sculpted';
+  const armAt = (x, Y) => (x - arm[0]) * arm[2] + (Y - arm[1]) * arm[3], bellyAt = (x, Y) => belly[2] - Math.hypot(x - belly[0], Y - belly[1]);
+  const top0 = (x, Y) => { const u = sculpted ? Math.max(0, Math.abs(x) - 55) : 0; return -(u * u * u / (u + 40) / 2800) - (arm ? arm[4] * ramp(armAt(x, Y), arm[5]) : 0); };
+  // The RG's heel gets thinner towards the neck
+  const back0 = (x, Y) => -BODY_T + Math.cbrt((belly ? belly[3] * ramp(bellyAt(x, Y), belly[4]) : 0) ** 3 + (rg ? 7 * ss(172, 262, Y) * (1 - ss(45, 75, Math.abs(x))) : 0) ** 3);
+  // lines along the contours, where the mesh needs extra points: [x, Y, direction across]
+  const creases = { top: arm ? Array.from({ length: 60 }, (_, i) => { const t = i * 5 - 150; return [arm[0] - arm[3] * t, arm[1] + arm[2] * t, arm[2], arm[3]]; }) : [],
+    back: belly ? Array.from({ length: 80 }, (_, i) => { const t = -1.1 + i * 2.2 / 79; return [belly[0] + belly[2] * Math.cos(t), belly[1] + belly[2] * Math.sin(t), Math.cos(t), Math.sin(t)]; }) : [] };
+  // Distance from the flat seats that the edge treatment must not reach: covers and neck plate on the back; round the neck pocket the body is square
+  const away = P => (x, Y) => { let q = Infinity; P.forEach((a, i) => { const b = P[(i + 1) % P.length], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((x - a[0]) * u + (Y - a[1]) * v) / (u * u + v * v || 1), 0, 1); q = Math.min(q, Math.hypot(x - a[0] - u * t, Y - a[1] - v * t)); }); return q - 1; };
+  const N = L.neckPlate, seats = [L.cover?.outline, L.jackCover?.outline, N && [[-N.w / 2, N.Y - N.h / 2], [N.w / 2, N.Y - N.h / 2], [N.w / 2, N.Y + N.h / 2], [-N.w / 2, N.Y + N.h / 2]], !N && L.bolts].filter(Boolean).map(away);
+  const pocket = (x, Y) => Math.abs(x) < 29.5 && Y > (rg ? 196 : 198) ? .8 : Infinity, tongue = (x, Y) => rg ? 8 * ss(176, 214, Y) * (1 - ss(40, 56, Math.abs(x))) : 0;
+  const plateEdge = (x, Y) => !rg && Y > 184 ? (N ? 1.6 : 3) + .8 * Math.max(0, Math.abs(x) - 32) : Infinity;      // the edge is tight round the heel of a Strat or Tele and widens away from it
+  const rail = (w0, a0, base, seat, extra = () => 0) => {
+    const more = F.x.map((x, i) => extra(x, F.y[i])), w = ease(F, F.rho.map((r, i) => Math.min(Math.max(w0, more[i]), (more[i] > w0 ? .95 : .82) * r, Math.max(.8, seat(F.x[i], F.y[i])))), 6).map((v, i) => Math.min(v, .95 * F.rho[i]));
+    const room = F.x.map((x, i) => (more[i] > w0 ? .4 : .3) * (top0(x, F.y[i]) - back0(x, F.y[i])));
+    return { w, a: w.map((v, i) => cap(a0 * (v / w0) ** (sculpted ? .5 : 1), room[i], .4)), w0, a0, base, P: profile(edges === 'beveled' && base === back0 ? 'rounded' : edges, w0, a0) };
+  };
+  const [tw, ta, bw, ba] = EDGES[edges], up = rail(tw, ta, top0, pocket), down = rail(bw, ba, back0, (x, Y) => Math.min(plateEdge(x, Y), ...seats.map(f => f(x, Y))), tongue);
+  // Nearest point of the outline: signed distance (positive inside) and position along the rails
+  const nearest = (x, Y) => {
+    let b = Infinity, i = 0, f = 0;
+    for (let k = 0; k < F.m; k++) { const l = (k + 1) % F.m, ex = F.x[l] - F.x[k], ey = F.y[l] - F.y[k], t = clamp(((x - F.x[k]) * ex + (Y - F.y[k]) * ey) / (ex * ex + ey * ey), 0, 1), dx = x - F.x[k] - ex * t, dy = Y - F.y[k] - ey * t, q = dx * dx + dy * dy; if (q < b) { b = q; i = k; f = t; } }
+    const l = (i + 1) % F.m, px = F.x[i] + (F.x[l] - F.x[i]) * f, py = F.y[i] + (F.y[l] - F.y[i]) * f;
+    return { i, d: Math.sqrt(b) * Math.sign((x - px) * F.nx[i] + (Y - py) * F.ny[i]), at: a => a[i] + (a[l] - a[i]) * f };
+  };
+  const drop = (r, x, Y) => {
+    const q = nearest(x, Y), d = Math.max(0, q.d) / q.at(r.w) * r.w0, P = r.P; if (d >= P.at(-1)[0]) return 0;
+    let j = 1; while (P[j][0] < d) j++; const t = (d - P[j - 1][0]) / (P[j][0] - P[j - 1][0]); return (P[j - 1][1] + (P[j][1] - P[j - 1][1]) * t) / r.a0 * q.at(r.a);
+  };
+  const surf = { top: (x, Y) => top0(x, Y) - drop(up, x, Y), back: (x, Y) => back0(x, Y) + drop(down, x, Y), facet: back0, dist: (x, Y) => nearest(x, Y).d, near: nearest, key, creases, frame: F, rails: { top: up, back: down } };
+  last = { key, surf }; return surf;
+}
