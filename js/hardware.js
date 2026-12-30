@@ -192,7 +192,7 @@ function tremBack(b, C) {
   }
   if (id === 'none') return;
   const e = .3 * !!flush, F = L.FRAME, own = id === 'match-body', hex = opt(s, 'tremCover').c?.[0], in_ = flush ? 4 : 7.8, w = c.w / 2 - in_, h = c.h / 2 - in_;
-  const holes = flush ? [-14.5, 14.5].map(x => slot(9, x, 18.5, x, 71.5)) : [rect(60, 10, 2, 2, -19.8)];
+  const holes = flush ? [-14.5, 14.5].map(x => slot(9, x, 18.5, x, 71.5)) : [rect(62, 10, 2, 0, -17.4)];
   const g = slab(rect(c.w - 2 * e, c.h - 2 * e, c.r, c.x, c.Y), COVER.t, { bevel: [own ? .15 : .4, 0], holes, inner: [.25, 0] });
   b.add(own ? bodyMaterials(s, L).back : hex ? plastic(hex, { gloss: .72 }) : woodMaterial(id, { region: [-50, -60, 110, 170], finish: 'satin', ppm: 8 }), own ? remap(g, (x, y) => [(x - F.x0) / F.w, (y - F.y0) / F.h]) : g, place(0, 0, flush ? z : z - COVER.t));
   for (const [x, Y] of [[-w, h], [w, h], [-w, 33 - c.Y], [w, 17 - c.Y], [-w, -h], [w, -h]]) b.screw(metal(s.hw, 'satin'), place(c.x + x, c.Y + Y, (flush ? z : z - COVER.t) - .5, { ...BACK, rz: x + Y }), 2, 'phillips', 'button', .5);

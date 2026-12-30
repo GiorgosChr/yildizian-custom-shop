@@ -26,11 +26,11 @@ const coveAlong = (path, z, r, n = 6) => {
   const q = rounded(path, .3, false), g = new THREE.BufferGeometry(), at = arc(r, r, z + r, -PI, -UP, n), idx = []; g.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap(p => at.flatMap(([d, h]) => [p.x + p.nx * d, p.y + p.ny * d, h])), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.flatMap(p => at.flatMap(([d, h]) => [p.x + p.y, d + h])), 2));
   for (let i = 0; i < q.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, c = a + n + 1; idx.push(a, a + 1, c + 1, a, c + 1, c); } g.setIndex(idx); g.computeVertexNormals(); return g;
 };
-// Splits the triangles of g along the planes where coordinate k (0 x, 1 y) is one of C
-const split = (g, k, C) => {
+// Splits the triangles of g along the planes [[a, b, c, d]...]: ax + by + cz = d
+const split = (g, planes) => {
   const A = ['position', 'normal', 'uv'].map(n => [g.attributes[n].itemSize, [...g.attributes[n].array]]), p = A[0][1]; let idx = g.index.array;
-  for (const c of C) {
-    const out = [], mid = new Map(), off = i => { const v = p[3 * i + k] - c; return abs(v) < 1e-4 ? 0 : v; }, at = (i, j) => { const e = min(i, j) * 1e6 + max(i, j); if (!mid.has(e)) { mid.set(e, p.length / 3); const t = off(i) / (off(i) - off(j)); for (const [n, v] of A) for (let q = 0; q < n; q++) v.push(lerp(v[i * n + q], v[j * n + q], t)); } return mid.get(e); };
+  for (const [a, b, c, d] of planes) {
+    const out = [], mid = new Map(), off = i => { const v = a * p[3 * i] + b * p[3 * i + 1] + c * p[3 * i + 2] - d; return abs(v) < 1e-4 ? 0 : v; }, at = (i, j) => { const e = min(i, j) * 1e6 + max(i, j); if (!mid.has(e)) { mid.set(e, p.length / 3); const t = off(i) / (off(i) - off(j)); for (const [n, v] of A) for (let q = 0; q < n; q++) v.push(lerp(v[i * n + q], v[j * n + q], t)); } return mid.get(e); };
     for (let n = 0; n < idx.length; n += 3) {
       const T = [idx[n], idx[n + 1], idx[n + 2]], D = T.map(off), up = [], low = []; if (min(...D) >= 0 || max(...D) <= 0) { out.push(...T); continue; }
       T.forEach((i, e) => { const j = (e + 1) % 3; if (D[e] >= 0) up.push(i); if (D[e] <= 0) low.push(i); if (D[e] * D[j] < 0) { const m = at(i, T[j]); up.push(m); low.push(m); } }); for (const q of [up, low]) for (let e = 2; e < q.length; e++) out.push(q[0], q[e - 1], q[e]);
@@ -41,9 +41,9 @@ const split = (g, k, C) => {
 };
 const round90 = (r, n = 7) => steps(0, UP, n).slice(0, -1).map(a => r * sin(a));      // where a quarter circle needs its lines
 // Rounds the front edge (dir -1: the rear edge) of a part, whose top is z = 0 and whose front is y1 (left: another one for x < 0), with radius r
-const nosed = (g, y1, r, dir = 1, left = y1) => warp(split(g, 1, [...new Set([y1, left])].flatMap(e => round90(r).map(d => dir * (e - r + d)))), (x, y, z) => { const d = dir * y - (x < 0 ? left : y1) + r; return [x, y, min(z, d > 0 ? sqrt(max(0, r * r - d * d)) - r : 0)]; });
+const nosed = (g, y1, r, dir = 1, left = y1) => warp(split(g, [...new Set([y1, left])].flatMap(e => round90(r).map(d => [0, 1, 0, dir * (e - r + d)]))), (x, y, z) => { const d = dir * y - (x < 0 ? left : y1) + r; return [x, y, min(z, d > 0 ? sqrt(max(0, r * r - d * d)) - r : 0)]; });
 // Shallow string groove, w to each side and d deep, in the nose in front of y0
-const grooved = (g, y0, w, d) => warp(split(split(g, 1, [y0]), 0, [-1, -.7, -.35, 0, .35, .7, 1].map(k => k * w)), (x, y, z) => [x, y, y > y0 - .01 && z > -2.4 && abs(x) < w ? z - d * (1 - (x / w) ** 2) : z]);
+const grooved = (g, y0, w, d) => warp(split(g, [[0, 1, 0, y0], ...[-1, -.7, -.35, 0, .35, .7, 1].map(k => [1, 0, 0, k * w])]), (x, y, z) => [x, y, y > y0 - .01 && z > -2.4 && abs(x) < w ? z - d * (1 - (x / w) ** 2) : z]);
 // Plate whose top edge falls off gently: high over a width of wide
 const cushion = (outline, t, wide, high, { holes = [], inner = .5 } = {}) => slab(outline, t * wide / high, { bevel: [.3, wide], corner: wide * 1.05, seg: 6, holes, inner: [0, inner] }).scale(1, 1, high / wide);
 
@@ -51,7 +51,7 @@ const STAGGER = [2.9, 1.9, 1, 2.2, 1.2, .2];                               // ho
 function context(s, L, surf) {
   const P = L.strings.map((t, i) => { const y = -STAGGER[i], [x, , z] = t.at(y); return { i, x, y, z, top: z - t.d / 2, d: t.d }; }), dark = s.hw === 'black', steel = metal('steel', 'polished'), black = metal('black', 'satin'), hip = /hipshot/.test(s.bridge);      // top: where the string rests on the saddle
   const body = metal(s.hw, s.hw === 'white' || dark && hip ? 'satin' : 'polished'), own = dark ? black : s.hw === 'gold' ? body : steel;      // Hipshot anodises its black parts, the others' are glossy
-  return { s, L, surf, P, dark, body, steel, black, own, spring: dark ? black : metal('nickel', 'satin'), raw: metal('steel', 'satin'), sign: (b, name, width, m) => b.add(engraved(s.hw), logo(name, width), m) };      // own: screws in the colour of the bridge
+  return { s, L, surf, P, dark, body, steel, black, own, spring: dark ? black : metal('nickel', 'satin'), raw: metal('steel', 'satin'), sign: (b, name, width, m, ink = engraved(s.hw)) => b.add(ink, logo(name, width), m) };      // own: screws in the colour of the bridge
 }
 const unit = p => (x, y, z, o) => place(p.x + x, p.y + y, z, o), on = (m, x, y, z, o) => m.clone().multiply(place(x, y, z, o));
 
@@ -131,7 +131,7 @@ function vintage(b, C) {
     for (const x of [-3.77, 3.77]) { b.screw(C.steel, on(M, x, 0, .42, { rz: x + p.x }), 1.3, 'hex', 'set', .4); b.add(C.steel, thread(1.25, leg - .6), on(M, x, 0, -leg)); }
     intonation(b, C, p.x, p.y - 18.2 * cos(lean), f - 37.4, axis, t, { inside: 6 });
   }
-  eyes(b, C, -13, z, 5); block(b, C, C.raw, -33.2, 41.3, lift + .3); arm(b, C, 37.3, f - 29, lift, 2.4, [[0, -3, 17, 11], [25, 82, 34, 34], [26.5, 132, 37]], tipOf(C.s.hw));
+  eyes(b, C, -13, z, 5); block(b, C, C.raw, -33.2, 41.3, lift + .3); arm(b, C, 37.3, f - 29, lift, 2.4, [[0, -3, 20, 11], [25, 82, 36, 34], [26.5, 132, 39]], tipOf(C.s.hw));
   return inBlock(z - 2);
 }
 // Milled tray of the Hipshot bridges: walls of height H round a floor, open at the front, which may end elsewhere on the left. outer: outline from the front of the right wall round the rear to the left one, inner: [left, right, rear] of the inside, bottom: outline of the floor
@@ -146,7 +146,7 @@ const hipSaddles = (b, C, o) => saddles(b, C, { len: 20.8, H: 4.8, front: 2.6, n
 function hipshotHardtail(b, C) {
   const f = 6.6, back = f - 38.1, floor = 5, Q = [-22.2, 0, 22.2].map(x => [x, back + 12.3]), side = [[34.95, f - 10.7, 5], [36.4, f - 19, 6], [36.4, back, 7.6]];
   tray(b, C, { outer: mirrorX(side), front: f, inner: [-31.8, 31.8, back + 3], floor, H: 9.9, holes: [...C.P.map(p => circle(2, p.x, back + 18, 24)), ...bores(Q, 3.7)] }); eyes(b, C, back + 18, .1, 0, 2.1); sunk(b, C.steel, Q, 3.7, floor);
-  hipSaddles(b, C, { foot: floor, axis: 7.6, wall: [back + 3, 3] }); C.sign(b, 'hipshot', 9.8, place(-21, f - 2.8, floor + .03));      // between the two lowest strings
+  hipSaddles(b, C, { foot: floor, axis: 7.6, wall: [back + 3, 3] }); C.sign(b, 'hipshot', 9.8, place(-21, f - 2.2, floor + .03));      // between the two lowest strings
   return through(b, C, back + 18, floor);
 }
 // US Contour tremolo 42100: 85.1 x 38.1 mm, studs 56 mm apart
@@ -165,7 +165,7 @@ function contour(b, C) {
 // ---- hardtails and Tele bridges ----
 // Path of the strings from their ball end up through the body, and their ferrules on the back
 function through(b, C, y, z) {
-  for (const p of C.P) { const m = place(p.x, y, C.surf.back(p.x, y), { rx: PI }); b.add(C.body, lathe([[4.1, -1], [4.1, .12], [3.7, .3], [2, .3], [1.8, .1], [1.8, -1]], 36, .1), m); b.add(cavity(), lathe([[1.9, -.05], [0, -.05]], 24), m); }
+  for (const p of C.P) { const m = place(p.x, y, C.surf.back(p.x, y), { rx: PI }); b.add(C.body, lathe([[4.1, -1], [4.1, .12], [3.7, .3], [2, .3], [1.8, .1], [1.8, -1]], 36, .1), m); b.add(cavity(), lathe([[1.9, .05], [0, .05]], 24), m); }
   return p => [[p.x, y, -C.L.BODY_T + 7], [p.x, y, z - 1.2]];
 }
 // GTC101: 75 x 42 mm, five screws
@@ -212,7 +212,7 @@ function floyd(b, C) {
   b.add(C.body, slab([[x0, -22.6], [x1, -22.6], [x1, f - 37.2, .8], [47.7, f - 37.2, 5], [47.7, f, 1.6], ...cut(c), ...cut(-c), [-44.1, f, 1.6], [-44.1, f - 37.2, 5], [x0, f - 37.2, .8]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), place(0, 0, lift)); C.sign(b, 'floyd-rose', 24.5, place(-38.1, -5.6, z + .03, { rz: UP }));
   const bent = sheet([[-19, z - t / 2 - .03], [-21.4, z - t / 2 - .03, 2.5], [-32.55, under + 1.2]], t), edges = [x0, ...C.P.flatMap(p => [p.x - 2.35, p.x + 2.35]), x1];
   for (let i = 0; i < 7; i++) b.add(C.body, profile(bent, edges[2 * i], edges[2 * i + 1], { bevel: .25, corner: .2 }));
-  b.add(C.body, warp(split(slab([[x0, f - 59.2, 2.4], [x1, f - 59.2, 2.4], [x1, -28.9, .1], [x0, -28.9, .1]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), 1, [-28.9 - t / 1.05]), (x, y, h) => [x, y, min(h, max(0, (-28.9 - y) * 1.05))]), place(0, 0, under));      // its front goes on in the slope of the ramp
+  b.add(C.body, warp(split(slab([[x0, f - 59.2, 2.4], [x1, f - 59.2, 2.4], [x1, -28.9, .1], [x0, -28.9, .1]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), [[0, 1, 0, -28.9 - t / 1.05]]), (x, y, h) => [x, y, min(h, max(0, (-28.9 - y) * 1.05))]), place(0, 0, under));      // its front goes on in the slope of the ramp
   for (const x of [-c, c]) stud(b, C.body, C, x, f - 5.7, z, 4.4, 3.2, 'cap');
   const w = 5.12, T = .7, base = -6.1, knob = knurled(5.1, 2.7, { type: 'straight', pitch: 1, depth: .35, ends: .5 });      // heights from the string's rest on
   const foot = [[w, 2], [w, 14.6, .5], [2, 14.6, .5], [1.65, 14, .3], [1.65, 6.4, .4]], cheek = [[5.9, base - .3], [5.9, -1.4, .3], [4.2, .3, .4], [-1.5, .3, .4], [-3.1, -2.2, .3], [-3.1, base - .3]];
@@ -237,8 +237,10 @@ function floyd(b, C) {
 function evertune(b, C) {
   const f = 10.3, mid = -27.6, X = 40.6, H = 13.2, nickel = C.s.hw === 'gold' ? C.body : metal('nickel', 'polished'), black = C.black;
   b.add(C.body, slab([[X, mid - 2, .3], [X, f, 4.6], [-X, f, 4.6], [-X, mid - 2, .3], [-31.6, mid - 2, .3], [-31.6, 4.6, 2], [31.6, 4.6, 2], [31.6, mid - 2, .3]], 6.6, { bevel: [.1, 1.5], corner: 1.6, seg: 5 }));
-  const lid = split(profile([[mid, 0, .2], [mid, H, .9], [-52.4, H, 2.4], [-58.2, .2, .4], [-58.2, 0, .2]], -X, X, { bevel: .3, corner: .3 }), 0, [-1, 1].flatMap(s => round90(5.62, 9).map(d => s * (35 + d))));
-  b.add(C.body, warp(lid, (x, y, z) => [x, y, abs(x) > 35 ? min(z, lerp(6.4, H, sqrt(max(0, 1 - ((abs(x) - 35) / 5.62) ** 2)))) : z])); C.sign(b, 'evertune', 49, place(.3, -42.6, H + .03));      // its sides are rounded off
+  // The lid: rounded off at the sides, its rear slopes down over a rounded crest z = ky + m
+  const crest = rounded([[mid, H], [-52.4, H, 2.4], [-58.2, .2]], .3, false), slopes = crest.slice(1).map((q, i) => { const p = crest[i], k = (q.y - p.y) / (q.x - p.x); return [k, p.y - k * p.x]; });
+  const lid = slab(mirrorX([[X, 0, .2], ...steps(0, UP, 9).map(a => [35 + 5.6 * cos(a), 6.4 + 6.8 * sin(a)])]), mid + 58.2, { bevel: [.5, 0], corner: .5 }).rotateX(UP).translate(0, mid, 0);
+  b.add(C.body, warp(split(lid, slopes.map(([k, m]) => [0, -k, 1, m])), (x, y, z) => [x, y, min(z, ...slopes.map(([k, m]) => k * y + m))])); C.sign(b, 'evertune', 49, place(.3, -42.6, H + .03), C.dark ? C.black : undefined);      // on black a relief in the same colour
   // saddle: a rim round a channel with the string hole, a sloping block and the height screw. Its front stands higher
   const way = [[2.2, -2.5, .5], [1.7, -3.7, .5], [1.7, -16.5, .6]], shell = nosed(slab(mirrorX([[4.15, -18.4, 2.4], [4, 1.6, 1.4]]), 7, { bevel: [.3, .7], corner: .75, seg: 4, holes: [mirrorX(way)], inner: [0, .8] }).translate(0, 0, -7), 1.6, 1.7);
   const inside = [profile([[-2.4, -7], [-2.4, -1.2, .4], [-3.4, -2.6, .5], [-7.3, -2.9], [-7.3, -7]], -1.75, 1.75, { bevel: 0, corner: 0 }), profile([[-7, -7], [-7, -1.5, .2], [-7.5, -1.5, .2], [-7.6, -7]], -1.7, 1.7, { bevel: 0, corner: .1 }), slab(rect(3.5, 5.4, 0, 0, -14.6), 4, { bevel: 0 }).translate(0, 0, -7)];

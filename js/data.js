@@ -98,10 +98,10 @@ export const TINTS = L('None; Black #15151a; Baked #6b3a18; Aqua #14a0ac; Blue #
 // arm: a tremolo, lock: comes with a locking nut, tele: a Tele plate with the bridge pickup in it
 const BR = (name, front, back, half, p) => ({ id: slug(name), name, front, back, half: [half, half], ...p });
 export const BRIDGES = [
-  BR('Hipshot Hardtail', 9, 33, 41.3), BR('Hipshot Contour Tremolo', 12, 30, 42, { arm: 1 }),
-  BR('Gotoh 510 Tremolo', 12, 30, 41, { arm: 1 }), BR('Gotoh Vintage Tremolo', 13, 28, 34.5, { arm: 1 }), BR('Gotoh Hardtail', 13, 28, 41),
+  BR('Hipshot Hardtail', 9, 33, 41.3), BR('Hipshot Contour Tremolo', 13.7, 30, 42, { arm: 1 }),
+  BR('Gotoh 510 Tremolo', 12, 30, 41, { arm: 1 }), BR('Gotoh Vintage Tremolo', 13, 28, 37.1, { arm: 1 }), BR('Gotoh Hardtail', 13, 28, 41),
   BR('Gotoh Tele Bridge, 3 Brass Saddles', 66, 36, 41, { tele: 1 }), BR('Gotoh Tele Bridge, 6 Saddles', 66, 36, 41, { tele: 1 }),
-  BR('Floyd Rose Original', 22, 48, 45, { arm: 1, lock: 1 }), BR('EverTune', 20, 60, 48),
+  BR('Floyd Rose Original', 22, 48, 47.7, { arm: 1, lock: 1 }), BR('EverTune', 20, 60, 48),
 ];
 // Which pickup sits where, from the neck to the bridge. t: made for the Tele
 export const LAYOUTS = { sss: 's,s,s', ss: 's,,s', hss: 's,s,h', hsh: 'h,s,h', hh: 'h,,h', hs: 's,,h', sh: 'h,,s', h: ',,h' };
