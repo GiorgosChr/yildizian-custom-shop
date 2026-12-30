@@ -10,7 +10,7 @@ GitHub Pages serves the root of `main`, so **a push to `main` publishes the site
 
 | Command | What it does |
 | --- | --- |
-| `node test.mjs` | Links, scale lengths, string heights, tuner places, pickguards and overlapping parts in about 300 builds. A few seconds, needs Node 22.15 or newer. Run it after every change. |
+| `node test.mjs` | Links, scale lengths, string heights, tuner places, the logo's place, contours, pickguards and overlapping parts in about 430 builds. 7 seconds, needs Node 22.15 or newer. Run it after every change. |
 | `node .claude/skills/look/shot.mjs '[{"view":"front"},{"s":"+top=flamed-maple","view":"body"}]'` | Pictures of any build from any side on one sheet. Look at them after every visible change. |
 | `node .claude/skills/look/sweep.mjs top finish` | Builds every option of these groups. Without names all of them, on all three bodies (a minute or two). |
 | `node .claude/skills/look/page-test.mjs` | Uses the page like a visitor: links, dragging, touch, export. |
@@ -25,7 +25,7 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 **What it is for**
 - A visual reference for custom guitars: for looking at a build, not ordering one. An option stays only if it changes how the guitar looks. So no string specs, chambering, fret wire or strap pin choices.
 - As realistic as possible: real proportions and colours, nothing overlapping or floating.
-- The Yildizian logo is on the website (`logo` in index.html, `icon.svg`). No logos or lettering on the guitar.
+- Logos: Yildizian's on the website and on every headstock, as on their own guitars, and the hardware makers' own on their bridges and tuners, where the real parts carry them. No other lettering. All outlines are in `js/logos.js`.
 - No ray tracing.
 - Extra custom-shop features: suggest them first, then add only what the owner picks.
 
@@ -34,16 +34,20 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 - Picking a body also sets the parts that belong to it (`MODELS` in data.js: headstock, bridge, tuners, pickups, knobs, jack, pickguard, neck joint). Woods and finish stay. Every part can then be changed on its own.
 - Every headstock also comes reversed.
 - Fretboard radius can be chosen, also compound (rounder at the nut).
-- Six strings, 22 or 24 frets, always steel. Scale 25.5", 26.5" or 27".
+- Six strings, 22 or 24 frets, always steel. Scale 25.5", 26.5" or 27", or baritone: 28", 28 5/8" or 29.75". A baritone gets 24 frets and thicker strings; the bridge stays where it is and the neck gets longer.
+- Body contours have sliders in mm: forearm, belly, the back of the lower horn, and the width of the edges. Each body starts with the contours it usually has.
 - The body blank is 1 or 2 pieces.
 - Woods are only these. Body: alder, basswood, swamp ash, ash, mahogany, poplar. Tops: flamed, quilted, spalted, flamed spalted and plain maple, poplar burl. Necks: maple with the pinstriped walnut stripe, maple, walnut, mahogany, roasted maple, and the 5 and 7-piece mixes of maple, walnut and mahogany. Fretboards: ebony (also with less colour variation), royal and pale moon ebony, rosewood, and maple, birdseye and flamed maple, each also roasted.
 - The headstock's face is the neck wood, the fretboard wood, the body's top or any of the top woods.
 - The truss rod is reached at the headstock or at a spoke wheel at the body end of the fretboard.
+- The RG-style body has one control cover on the back. The other plate there is the cover of the tremolo springs.
+- No flamed koa binding.
 
 **Hardware, pickups and finish**
 - Hardware only by Hipshot, Gotoh, Floyd Rose and EverTune, modelled after the makers' own numbers. The hardware colour applies to all metal parts.
 - Pickups are passive, active, Fishman style or single coils. Covers, coils, pole screws and rings: only what Bare Knuckle and Seymour Duncan sell.
-- A single knob sits midway between where volume and tone would be.
+- A single coil at the neck can also sit diagonally, its treble end nearer the neck, as on Yildizian's own guitars.
+- A single knob sits midway between where volume and tone would be. There is a black knob without a line.
 - The black burst goes over the California burst, so both can be used together.
 - Relic in three levels, light, medium and heavy, wears the whole guitar: finish, neck, fretboard, metal and plastic. Gloss lacquer cracks with it. "Cracked lacquer only" is just those cracks on a guitar that is otherwise new. Strings and frets stay new.
 - Cracked finish (crackle paint) is something else: only for opaque colours, on the front, the back and sides, or both, with a second colour under the cracks.
@@ -53,6 +57,7 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 - It opens with `START` in `js/data.js`. `preview.jpg` in the README shows the same build.
 - Dragging sideways turns the guitar. Dragging up or down tilts it, or moves along it once zoomed in.
 - Export gives any set of views, on one picture or as separate files. The build sheet is optional.
+- Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture and these links (`links/*.svg`).
 
 ## How it works
 
@@ -68,7 +73,8 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 | `js/layout.js` | Position of every part: pickups, controls, pickguard, covers, jack, bolts, strap pins, string heights |
 | `js/shapes.js`, `js/head.js` | Traced outlines of the bodies, pickguards and headstocks; where the tuners stand |
 | `js/surface.js`, `js/body.js` | The carving (edges, forearm, belly, neck pocket), and the body mesh with its holes |
-| `js/neck.js` | Neck, headstock, fretboard, frets, nut, inlays, truss rod access |
+| `js/neck.js` | Neck, headstock with the logo, fretboard, frets, nut, inlays, truss rod access |
+| `js/logos.js` | Outlines of the logos, as flat lettering for any part |
 | `js/bridges.js` | All bridges, their tremolo arms and what one sees of them inside the body |
 | `js/hardware.js` | Strings, tuners, string trees, locking nut, neck plate or bolts, strap pins, tremolo cover. Draws the bridges too |
 | `js/electronics.js` | Pickups, pickguard, control plate, knobs, switches, jack, rear covers |
@@ -76,7 +82,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 | `js/finish.js` | Body finish in two passes: the bare wood, then everything sprayed on it |
 | `js/relic.js` | Wear: on the body (shader used by finish.js), on necks, heads and fretboards (`wornPart`), on metal and plastic (`PARTS_GLSL`) |
 | `js/bake.js`, `js/materials.js`, `js/parts.js` | Shader to texture; metals and plastics; geometry helpers |
-| `js/scene.js` | Lights, camera, mouse and touch, stills. Its first lines document the viewer |
+| `js/scene.js` | Lights, reflections (bright metal has its own, or chrome looks grey from the front), camera, mouse and touch, stills. Its first lines document the viewer |
 | `js/app.js` | The page: option panel, search, undo, automatic camera, export |
 
 ## Rules and traps
@@ -93,7 +99,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 
 ## The sister site
 
-`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate.
+`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. Made here and not there yet: the reflections of bright metal (`studioEnvironment` in scene.js), and painted heads and necks in exactly the body's translucent colour (`paintMaterial` in finish.js).
 
 ## Known limits
 

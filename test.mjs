@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 registerHooks({ resolve: (name, context, next) => name === 'three' ? { url: new URL('vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : name.startsWith('three/addons/') ? { url: new URL('vendor/three/addons/' + name.slice(13), import.meta.url).href, shortCircuit: true } : next(name, context) });
 globalThis.matchMedia = () => ({ matches: false });
-const D = await import('./js/data.js'), { layout } = await import('./js/layout.js'), hardware = await import('./js/hardware.js'), { bodySurface } = await import('./js/surface.js'), electronics = await import('./js/electronics.js'), { rounded } = await import('./js/parts.js'), neck = await import('./js/neck.js'), { LEVELS, CRACKED } = await import('./js/relic.js');
+const D = await import('./js/data.js'), { layout } = await import('./js/layout.js'), hardware = await import('./js/hardware.js'), { bodySurface } = await import('./js/surface.js'), electronics = await import('./js/electronics.js'), { rounded } = await import('./js/parts.js'), neck = await import('./js/neck.js'), { LEVELS, CRACKED } = await import('./js/relic.js'), { logo, setMirrored } = await import('./js/logos.js');
 
 // ---- options and links ----
 const d = D.defaults();
@@ -72,12 +72,22 @@ for (const head of ids('head')) for (const reverse of ids('reverse')) for (const
   H.posts.forEach((p, i) => { assert(inside(H.outline, [p.x, p.Y]) && away(H.outline, [p.x, p.Y]) > 7, `${head} ${reverse}: post ${i} at the edge`); if (i) assert(Math.hypot(p.x - H.posts[i - 1].x, p.Y - H.posts[i - 1].Y) > 21, `${head}: posts ${i - 1} and ${i} too close`); });
   if (!H.tilt) for (const t of L.strings) assert(H.posts[t.i].Y > L.nut.Y + 15, 'post before the nut');
 }
+// the logo lies on the headstock, clear of its edge and of the tuners
+for (const head of ids('head')) for (const reverse of ids('reverse')) for (const hand of ids('hand')) {
+  setMirrored(hand === 'left-handed'); const s = D.normalise({ head, reverse, hand }), L = layout(s), H = L.head, [w, x, y, slant] = neck.logoAt(s, H), a = Math.PI / 2 + slant, p = logo('yildizian', w).attributes.position;
+  for (let i = 0; i < p.count; i++) { const q = [x + p.getX(i) * Math.cos(a) - p.getY(i) * Math.sin(a), L.nut.Y + y + p.getX(i) * Math.sin(a) + p.getY(i) * Math.cos(a)]; assert(inside(H.outline, q) && away(H.outline, q) > 2, `${head} ${reverse}: logo over the edge`); for (const t of H.posts) assert(Math.hypot(t.x - q[0], t.Y - q[1]) > 7.5, `${head} ${reverse}: logo under a tuner`); }
+}
+// the deepest contours still leave wood between them
+for (const shape of ids('shape')) for (const edges of ids('edges')) {
+  const s = D.normalise({ ...model(shape), armCut: 20, bellyCut: 28, hornCut: 18, edges, edgeSize: 12 }), { frame: F, rails: R } = bodySurface(s, layout(s));
+  for (let i = 0; i < F.m; i++) assert(R.top.base(F.x[i], F.y[i]) - R.back.base(F.x[i], F.y[i]) - R.top.a[i] - R.back.a[i] > 3, `${shape}, ${edges} edges: the contours meet`);
+}
 // the pickguard keeps clear of the bridge and lies on the body
 for (const shape of ['stratocaster', 'telecaster']) for (const bridge of ids('bridge')) for (const puLay of ids('puLay')) for (const pu of ['single-coils', 'passive-humbuckers']) {
-  const s = D.normalise({ ...model(shape), bridge, puLay, pu, guard: 'white-3-ply' }), L = layout(s), B = L.bridge; if (!L.guard) continue;
-  for (const p of dense(L.guard.outline)) { assert(inside(L.outline, p), 'pickguard over the edge: #' + D.encode(s)); assert(!(p[0] > -B.half[0] && p[0] < B.half[1] && p[1] < B.front && p[1] > -B.back), 'pickguard under the bridge: #' + D.encode(s)); }
+  const s = D.normalise({ ...model(shape), bridge, puLay, pu, guard: 'white-3-ply' }), L = layout(s), B = L.bridge, at = ': #' + D.encode(s); if (!L.guard) continue;
+  for (const p of dense(L.guard.outline)) { assert(inside(L.outline, p), 'pickguard over the edge' + at); assert(!(p[0] > -B.half[0] && p[0] < B.half[1] && p[1] < B.front && p[1] > -B.back), 'pickguard under the bridge' + at); }
 }
 let turn = 0; const next = id => { const o = ids(id); return o[(turn = turn * 5 + 7 & 4095) % o.length]; };
-for (const shape of ids('shape')) for (const bridge of ids('bridge')) for (const puLay of ids('puLay')) for (const pu of [puLay.match(/^s+$/) ? 'single-coils' : 'passive-humbuckers', 'fishman-style']) overlaps({ ...model(shape), bridge, puLay, pu, guard: next('guard'), controls: next('controls'), knob: next('knob'), switch: next('switch'), mini: next('mini'), jack: next('jack'), truss: next('truss'), frets: next('frets'), scale: next('scale'), joint: next('joint'), tremCover: next('tremCover') });
+for (const shape of ids('shape')) for (const bridge of ids('bridge')) for (const puLay of ids('puLay')) for (const pu of [puLay.match(/^s+$/) ? 'single-coils' : 'passive-humbuckers', 'fishman-style']) overlaps({ ...model(shape), bridge, puLay, pu, guard: next('guard'), controls: next('controls'), knob: next('knob'), switch: next('switch'), mini: next('mini'), jack: next('jack'), truss: next('truss'), frets: next('frets'), scale: next('scale'), joint: next('joint'), tremCover: next('tremCover'), neckSlant: next('neckSlant') });
 if (problems.size) { for (const [k, { v, s }] of problems) console.log(v < 0 ? 'overlap' : v.toFixed(1) + ' mm', k, '#' + D.encode(s)); assert.fail(problems.size + ' overlaps'); }
 console.log(`ok, ${builds} builds checked for overlaps`);

@@ -38,4 +38,6 @@ export const metal = (id, variant = 'satin') => once(`m${id}${variant}${age}`, (
   return P({ name, ...tex, color, metalness: 1, roughness: { polished: .08, satin: .32, brushed: .3 }[variant], ...(variant === 'brushed' && { anisotropy: .5, anisotropyRotation: Math.PI / 2 }) }, id === 'steel' ? 1 : id === 'black' ? 2 : 0);
 });
 export const plastic = (color, { gloss = .5, coat = 0 } = {}) => once(`p${color}${gloss}${coat}${age}`, () => P({ name: `plastic ${color}`, ...(gloss < .6 && surface('moulded')), color, roughness: 1 - gloss, clearcoat: coat, clearcoatRoughness: [.05, .1, .2, .3][age] }, 3));
+// Lettering on metal: a pale laser mark on black, a dark engraving on the bright colours
+export const engraved = id => once(`engraved${id === 'black'}`, () => P({ name: 'engraved', color: id === 'black' ? '#a9aaac' : '#2a2a2c', roughness: .6 }));
 export const cavity = () => once('cavity', () => P({ name: 'cavity', color: '#0b0b0c', roughness: .95 }));

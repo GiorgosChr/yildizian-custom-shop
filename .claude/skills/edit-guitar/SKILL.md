@@ -57,6 +57,8 @@ Colours go in `TRANS`, `BURSTS`, `SOLIDS`, `METALS`, `SPARKLES` or `SPECIALS`. T
 
 - Its position belongs in `js/layout.js`, never in the part itself.
 - A bridge is `BR(name, front, back, half, { arm, lock, tele })` in data.js: in mm from the saddles to its front and back edge, its half width, and whether it has an arm, a locking nut or a Tele plate. Pickguard, pickups and covers are placed from these. Its model goes into bridges.js.
+- Contours: `CARVE` in surface.js holds the line where each one starts, the sliders (`armCut`, `bellyCut`, `hornCut`, `edgeSize`) how deep it goes. `MODELS` sets the usual depth of each body.
+- Lettering is `logo(name, width)` from logos.js with `engraved(hardware colour)` on metal; it lies flat and faces +z. Trace a new logo from the maker's own picture. The logo on the headstock has its place in `LOGO` (neck.js), and test.mjs checks that it keeps clear of the edge and the tuners.
 - A body shape needs an outline in `SHAPES`, places in `SPOTS` (layout.js), an edge and carving (surface.js), a set of parts in `MODELS` and, if it has one, a pickguard in `GUARDS`. A headstock needs an outline and the tuner posts in `HEADS` (shapes.js).
 - parts.js has the shapes: `slab`, `lathe`, `loft`, `tube`, `knurled`, `spring`, `screw`. Collect them with `batch()`, which merges them into one mesh per material.
 - Give every edge a small radius (`bevel`); a perfectly sharp edge catches no light and looks fake.

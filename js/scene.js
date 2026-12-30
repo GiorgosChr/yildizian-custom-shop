@@ -1,7 +1,7 @@
 // Studio: renderer, lighting, camera, mouse spin and stills.
 // const viewer = await createViewer(canvas)   throws a readable Error when WebGL2 is missing
 //   setGuitar(root, L)                  show a model (again after every rebuild) and keep it framed
-//   view(name, { animate = true })      hero | front | back | bass | treble | body | bridge | head | heel | neck | jack | controls | board | dots | pickups | truss
+//   view(name, { animate = true })      hero | front | back | bass | treble | body | arm | belly | horn | bridge | head | heel | neck | jack | controls | board | dots | pickups | truss
 //   aspect(name)                        width / height of what that view frames
 //   zoomLevel, setZoom(level)           0 = whole guitar, 1 = closest (a few cm of it), even steps
 //   zoomBy(factor)                      1.3 = closer, 1 / 1.3 = further, towards the middle of the canvas
@@ -34,12 +34,13 @@ const BOXES = [
   { az: 0, el: 86, w: 1800, h: 700, L: 1.5 },                               // weak: with light from the sides the strings gleam and the frets stay dark, as in product photos
 ];
 const dirOf = (az, el, out = new THREE.Vector3()) => out.set(Math.sin(az * RAD) * Math.cos(el * RAD), Math.sin(el * RAD), Math.cos(az * RAD) * Math.cos(el * RAD));
-function studioEnvironment(renderer) {
+// metal: what bright metal parts reflect instead. White cards behind the camera and where the default view is mirrored to, as photographers use them, or flat chrome shows only the dark room
+function studioEnvironment(renderer, metal) {
   const s = new THREE.Scene(), glsl = (fragmentShader, uniforms = {}, side = THREE.DoubleSide) => new THREE.ShaderMaterial({ side, uniforms, vertexShader: 'varying vec2 vUv; varying vec3 vDir; void main(){ vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vUv; varying vec3 vDir;' + fragmentShader });
   // room: pale floor, dark ceiling, a dim wide glow behind the camera so gloss black still shows its surface
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), glsl('void main(){ vec3 d = normalize(vDir); float floorLight = smoothstep(.05, -.7, d.y); float front = smoothstep(.2, 1., d.z); float v = mix(.03, .1, floorLight) + front * mix(.02, .15, smoothstep(-.3, .3, d.y)) * smoothstep(.95, .3, d.y); gl_FragColor = vec4(vec3(v), 1.); }', {}, THREE.BackSide)));
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), glsl('void main(){ vec3 d = normalize(vDir); float floorLight = smoothstep(.05, -.7, d.y); float front = smoothstep(.2, 1., d.z); float v = mix(.03, .1, floorLight) + front * mix(.02, .15, smoothstep(-.3, .3, d.y)) * smoothstep(.95, .3, d.y); ' + (metal ? 'v += smoothstep(.3, .85, d.z) * mix(.42, 1.12, smoothstep(-.55, .3, d.y + .35 * d.x)) + smoothstep(.86, .985, dot(vec3(abs(d.x), d.yz), vec3(.824, -.105, .556))) * mix(.35, .8, smoothstep(-.35, .15, d.y));' : '') + 'gl_FragColor = vec4(vec3(v), 1.); }', {}, THREE.BackSide)));
   for (const b of BOXES) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h), glsl('uniform float L; void main(){ vec2 p = abs(vUv - .5) * 2.; float edge = smoothstep(1., .45, p.x) * smoothstep(1., .75, p.y); gl_FragColor = vec4(vec3(L * edge * mix(.55, 1.15, exp(-dot(p, p) * 1.1))), 1.); }', { L: { value: b.L } })); Object.assign(m.material, { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });   // adds to the room, so its soft edge fades into it
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h), glsl('uniform float L; void main(){ vec2 p = abs(vUv - .5) * 2.; float edge = smoothstep(1., .45, p.x) * smoothstep(1., .75, p.y); gl_FragColor = vec4(vec3(L * edge * mix(.55, 1.15, exp(-dot(p, p) * 1.1))), 1.); }', { L: { value: b.L * (metal ? .4 : 1) } })); Object.assign(m.material, { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });   // adds to the room, so its soft edge fades into it
     m.position.copy(dirOf(b.az, b.el)).multiplyScalar(ROOM); m.lookAt(0, 0, 0); s.add(m);
   }
   const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, 0, 10, 9000, { size: 512 }).texture; s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return t;
@@ -138,7 +139,7 @@ export async function createViewer(canvas) {
   if (!gl) throw new Error('This browser cannot show the 3D guitar: WebGL 2 is not available. Try an up-to-date browser, or turn on hardware acceleration.');
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true }); renderer.autoClear = true; renderer.setClearColor(0, 0); setBakeRenderer(renderer);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(20, 1, 100, 10000), orthoCamera = new THREE.OrthographicCamera(), CENTRE = 270;
-  scene.environment = studioEnvironment(renderer); patchChunks(CENTRE);
+  scene.environment = studioEnvironment(renderer); const metalEnvironment = studioEnvironment(renderer, true); patchChunks(CENTRE);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const lights = BOXES.filter(b => b.key).map(b => {
     const l = new THREE.DirectionalLight('#fff', b.key), c = l.shadow.camera; l.castShadow = true; l.shadow.mapSize.set(2048, 4096); l.shadow.bias = -.0001; c.near = ROOM - 750; c.far = ROOM + 750; scene.add(l, l.target); return { l, c, b, d: new THREE.Vector3(), x: new THREE.Vector3(), y: new THREE.Vector3() };
@@ -175,7 +176,7 @@ export async function createViewer(canvas) {
   }
   let stats = {};
   const present = (t, target, { inner = [0, 0, 0, 0], outer = inner, straight = 0 } = {}) => { const u = outPass.uniforms; u.inner.value.fromArray(inner); u.outer.value.fromArray(outer); u.straight.value = straight; u.size.value.set(t.w, t.h); draw(outPass, t.sum, target); Object.assign(renderer.info.render, stats); };
-  const prepare = () => scene.traverse(o => { if (!o.userData.noAO) for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && m.onBeforeCompile !== receiveAO) { m.onBeforeCompile = receiveAO; m.needsUpdate = true; } });
+  const prepare = () => scene.traverse(o => { if (!o.userData.noAO) for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && m.onBeforeCompile !== receiveAO) { m.onBeforeCompile = receiveAO; if (m.metalness === 1 && !/^(black|finish|paint|worn)/.test(m.name)) Object.assign(m, { envMap: metalEnvironment, envMapRotation: scene.environmentRotation }); m.needsUpdate = true; } });
 
   // ---- Camera. `goal` is where it should be; `now` follows like a weight on a spring: that alone gives inertia, smooth zoom and animated views. ----
   // az/el in degrees, x y z = the point looked at (the pivot), far = log of its distance, so equal steps look equal
@@ -185,6 +186,7 @@ export async function createViewer(canvas) {
   const VIEWS = {   // az, el, pivot x y z, height and width to fit
     hero: () => [28, 6, ...whole(wide)], front: () => [0, 0, ...whole(wide)], back: () => [180, 0, ...whole(wide)], bass: () => [-90, 0, ...whole(130)], treble: () => [90, 0, ...whole(130)],
     body: () => [20, 8, 0, 95, -12, 500, wide], heel: () => [214, -8, -8, 205, -20, 280, 300], neck: () => [164, 46, 0, L.fretAt(6, 0), -10, 250, 110],
+    arm: () => [-34, -4, -60, 20, -10, 420, 330], belly: () => [-146, 4, -70, 90, -30, 420, 300], horn: () => [146, 12, 70, 190, -30, 300, 260],
     bridge: () => [26, 26, 0, (L.bridge.front - L.bridge.back) / 2, 6, L.bridge.front + L.bridge.back + 75, 150],
     head: () => [-18, 8, 0, L.nut.Y + L.head.length / 2 - 8, -4, L.head.length + 60, 170],
     jack: () => L.jack.type === 'top' ? [14, 24, L.jack.x, L.jack.Y, 2, 135, 135] : [74, -26, L.jack.x - 8, L.jack.Y, -21, 135, 135],

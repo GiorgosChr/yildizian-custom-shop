@@ -1,5 +1,6 @@
 // Page: option panel, camera buttons, history, front/back stills, picture export and the build sheet.
-import { SECTIONS, GROUPS, WOODS, visible, normalise, encode, decode, specs, opt, slug } from './data.js';
+import { LOGOS } from './logos.js';
+import { SECTIONS, GROUPS, WOODS, visible, normalise, encode, decode, specs, inMm, opt, slug } from './data.js';
 import { createViewer } from './scene.js';
 import { createGuitar } from './guitar.js';
 import { loadWoods, woodSwatch } from './woods.js';
@@ -8,7 +9,8 @@ import { sectionSwatch } from './neck.js';
 
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-GROUPS.find(g => g.id === 'hw').hint ||= 'Applies to the bridge, headpiece, knobs, jack, screws and strap buttons.';
+GROUPS.find(g => g.id === 'hw').hint ||= 'Applies to the bridge, tuners, knobs, jack, screws and strap buttons.';
+$('#logo path').setAttribute('d', LOGOS.yildizian[2]);
 let S = decode(location.hash), viewer, guitar, L;
 
 // ---- messages ----
@@ -34,7 +36,7 @@ const HEADS = { Model: ['shape', 'scale'], Body: ['body', 'top'], Finish: ['tran
 const TYPE = { trans: 'trans', burst: 'burst', metal: 'metal', hw: 'metal', puMetal: 'metal', puSolid: 'metal', sparkle: 'sparkle', flake: 'sparkle' };
 const swatchType = (g, o) => o.id === 'none' ? 'no' : o.rainbow ? 'rainbow' : o.type ? o.type : /fade|shift|denim|onyx|acrylic/.test(o.mode) ? o.mode : o.mode ? 'multi' : TYPE[g.id] || 'plain';
 const swatch = o => { const i = el('i'); o.c.forEach((c, k) => i.style.setProperty('--c' + (k || ''), c)); return i; };
-const nameOf = g => g.ui === 'range' ? S[g.id] + ' mm' : g.ui === 'color' ? S[g.id] : opt(S, g.id).name;
+const nameOf = g => g.ui === 'range' ? inMm(S[g.id]) : g.ui === 'color' ? S[g.id] : opt(S, g.id).name;
 
 let words = [];
 const hit = text => words.every(w => text.toLowerCase().includes(w));
@@ -141,12 +143,12 @@ const on = (nz, x = 90, y = 60) => [[-x, y, nz < 0 ? -44 : 0, nz], [x, y, nz < 0
 const LOOK = [
   ['shape hand', 'hero', () => ends(0)], ['scale frets', 'front', () => ends(1)],
   ['joint', 'heel', () => [[0, 200, -30, -1]], 1300], ['body pieces ash', 'back', () => on(S.topType === 'none' ? 0 : -1)], ['relic', 'front', () => on(0)],
-  ['topType top grade match splat splatStyle flake flakeStyle guard', 'front', () => on(1)], ['edges binding fhole', 'body', () => on(1), 1500],
+  ['topType top grade match splat splatStyle flake flakeStyle guard', 'front', () => on(1)], ['edges edgeSize binding fhole', 'body', () => on(1), 1500], ['armCut', 'arm', () => [[-125, -60, -6, 1, -1]], 1500], ['bellyCut', 'belly', () => [[-112, 100, -40, -1, -1]], 1500], ['hornCut', 'horn', () => [[112, 235, -40, -1, 1]], 1500],
   ['finish trans burst solid metal sparkle special customColor customKind', 'front', () => on(onBack(/^match-top/))], ['crack under', () => S.crack === 'back' ? 'back' : 'front', () => on(S.crack === 'back' ? -1 : 1)], ['coat', () => /body/.test(S.coat) ? 'back' : 'front', () => on(/body/.test(S.coat) ? -1 : onBack(/^match-top/))], ['cali caliW edge edgeW', 'front', () => on(onBack(/with-bursts/))],
   ['rear cover', 'back', () => on(-1)], ['tremCover', 'back', () => [[0, 36, -44, -1]]],
   ['profile', 'neck', () => [[0, L.fretAt(6, 0), -20, -1]], 1100], ['neck neckFin', 'back', () => [[0, L.end + 200, -20, -1]]], ['head reverse overlay headFin nut tuners', 'head', () => [[0, L.nut.Y + 12, 2, 1], [0, L.top - 30, -4, 1]], 900],
   ['radius', 'radius', () => [[0, L.end, 9, 1]], 320], ['board treat', 'front', () => fret(12)], ['inlay inlayMat boardBind scallop', 'board', () => fret(12), 1300], ['side', 'dots', () => fret(12, 0, -1), 800],
-  ['pu puLay puCover mount', 'body', () => on(1, 40, 70), 1500], ['puMetal bobOut bobIn poles poleCol puSolid puSingle rods aged', 'pickups', () => L.pickups.map(p => [0, p.Y, 0, 1]), 700], ['controls knob switch tipCol mini', 'controls', () => [...L.knobs, L.switch].map(({ x, Y }) => [x, Y, 5, 1]), 900],
+  ['pu puLay neckSlant puCover mount', 'body', () => on(1, 40, 70), 1500], ['puMetal bobOut bobIn poles poleCol puSolid puSingle rods aged', 'pickups', () => L.pickups.map(p => [0, p.Y, 0, 1]), 700], ['controls knob switch tipCol mini', 'controls', () => [...L.knobs, L.switch].map(({ x, Y }) => [x, Y, 5, 1]), 900],
   ['jack', 'jack', () => [L.jack.type === 'top' ? [L.jack.x, L.jack.Y, 5, 1] : [L.jack.x - 12, L.jack.Y, -21, 0, 1]], 900], ['truss', 'truss', () => S.truss === 'wheel' ? [[0, L.end - 6, 5, 1]] : [[0, L.nut.Y + 16, 4, 1]], 260],
   ['hw', 'bridge', () => [[0, -30, 8, 0]]], ['bridge', 'bridge', () => [[0, -30, 8, 1]], 900],
 ];
