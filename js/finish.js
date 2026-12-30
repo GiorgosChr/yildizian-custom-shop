@@ -88,7 +88,7 @@ const FINISH = COMMON + NOISE + `
 #ifdef RELIC
 ${WEAR}
 #endif
-uniform sampler2D woodC, woodN; uniform vec3 C[4], splatC, flakeC, bindC, gapC, look; uniform int mode, nC, alt, cali, edge, bind, splat, flake, crack; uniform float caliW, edgeW, wet, metalAmt, gapM, pores;
+uniform sampler2D woodC, woodN; uniform vec3 C[4], splatC, flakeC, bindC, gapC, look; uniform int mode, nC, alt, cali, edge, bind, splat, flake, crack; uniform float caliW, edgeW, wet, metalAmt, gapM, pores, dyed;
 // Crackle paint: mm to the nearest gap, negative inside it. Wide gaps part it into islands; finer ones branch off them and taper out
 float crackle(vec3 q, vec3 up){
   vec3 g = q + 8. * (vec3(fbm(q * .06, 3.), fbm(q * .06 + 50., 3.), .5) - .5) + 1.9 * wobble(q * .5, 5.) + .7 * wobble(q * 1.9, 6.);
@@ -132,7 +132,7 @@ void bake(vec2 p){
     }
     #endif
   } else d = db = 400.;
-  near = dot(textureLod(woodC, gl_FragCoord.xy / vec2(textureSize(woodC, 0)), 6.5).rgb, LUM); mean = mix(dot(textureLod(woodC, vec2(.5), 99.).rgb, LUM), near, .35); float rel = blank ? 1. : dot(w, LUM) / mean, k = mode == 1 && alt == 1 ? 1.7 : 1.;
+  near = dot(textureLod(woodC, gl_FragCoord.xy / vec2(textureSize(woodC, 0)), 6.5).rgb, LUM); mean = mix(dot(textureLod(woodC, vec2(.5), 99.).rgb, LUM), near, .35); float rel = blank ? 1. : dot(w, LUM) / mean, k = dyed * (mode == 1 && alt == 1 ? 1.7 : 1.);
   vec3 base = gapC, bare = mix(w * 1.05 + .008, pow(w, vec3(1.1, 1.14, 1.2)) * vec3(.97, .94, .88), min(wet, 1.)) * mix(vec3(1.), vec3(.92, .84, .66), max(wet - 1., 0.)), col = bare, clear = mix(vec3(dot(bare, LUM)), bare, .74) * mix(1., smoothstep(.1, 1., rel), .5);
   float down = smoothstep(195., -5., q.y + q.x * .12);                                                               // fades: 0 at the neck, 1 at the tail
   if (mode == 1) col = stain(w, C[0], rel, k);
@@ -230,7 +230,7 @@ export function bodyMaterials(s, L) {
   FACES.forEach((name, face) => {
     const { F, cali, edge } = plan(s, face), coat = coatOf(s, !face), wood = bareWood(s, L, g, face, F, bindW, bindH), plainRear = face && s.rear !== 'match-top-with-bursts', splat = plainRear || s.splat === 'none' ? 0 : s.splatStyle === 'textured' ? 2 : 1, flake = face || s.flake === 'none' ? 0 : s.flakeStyle === 'artistry' ? 2 : 1, crack = cracks(s, F, coat, face), wear = spotsOf(L, s.relic), { age } = wear, full = TEXTURED.includes(F.mode) || flake > 0 || splat === 2 || crack.on || age > 0,
       woody = MODES.indexOf(F.mode) < 6, pores = woody ? 1 : !/ash$|mahogany/.test(face || s.topType === 'none' ? s.body : '') ? 0 : coat === 'gloss' ? .12 : .55;      // pores: how far the grain shows in the surface
-    const old = painted[name], b = painted[name] = bake({ region: regionOf(face, g), ppm: PPM, maps: full ? ['color', 'normal', 'orm'] : ['color'], key: age ? 'relic' : 'finish', frag: age ? '#define RELIC\n' + FINISH : FINISH, into: old, uniforms: { ...g.uniforms, ...colours(F), ...crack.uniforms, ...age && { ...wear, gloss: +(coat === 'gloss'), opaque: +!woody, soft: woody && /raw|oil/.test(coat) ? 9 : .09, grime: 1 }, pores, face, woodC: wood.color, woodN: wood.normal, cali: CALI.indexOf(cali), edge: EDGE.indexOf(edge), caliW: +s.caliW, edgeW: +s.edgeW, wet: WET[coat], bind, bindW, bindH, bindC: lin(bindHex || '#fff'), splat, splatC: lin(splat ? opt(s, 'splat').c[0] : '#fff'), flake, flakeC: lin(flake ? opt(s, 'flake').c[0] : '#fff') } });
+    const old = painted[name], b = painted[name] = bake({ region: regionOf(face, g), ppm: PPM, maps: full ? ['color', 'normal', 'orm'] : ['color'], key: age ? 'relic' : 'finish', frag: age ? '#define RELIC\n' + FINISH : FINISH, into: old, uniforms: { ...g.uniforms, ...colours(F), ...crack.uniforms, ...age && { ...wear, gloss: +(coat === 'gloss'), opaque: +!woody, soft: woody && /raw|oil/.test(coat) ? 9 : .09, grime: 1 }, pores, dyed: 1, face, woodC: wood.color, woodN: wood.normal, cali: CALI.indexOf(cali), edge: EDGE.indexOf(edge), caliW: +s.caliW, edgeW: +s.edgeW, wet: WET[coat], bind, bindW, bindH, bindC: lin(bindHex || '#fff'), splat, splatC: lin(splat ? opt(s, 'splat').c[0] : '#fff'), flake, flakeC: lin(flake ? opt(s, 'flake').c[0] : '#fff') } });
     if (old && old.rt !== b.rt) old.dispose();
     set(mats[name], { ...surfaceOf(F, coat, full, b, pores ? wood.normal : null, wear), normalScale: full ? 1 : pores });
   });
@@ -238,16 +238,16 @@ export function bodyMaterials(s, L) {
 }
 
 // Uniforms without a body: no edges, bursts, splatter or binding
-const PLAIN = { pores: 0, face: 3, frame, len: 1, edgeN: new THREE.Vector2(), woodC: flat, woodN: flat, field: flat, line: flat, cali: 0, edge: 0, caliW: 60, edgeW: 30, wet: 1, bind: 0, bindW: 0, bindH: 0, bindC: lin('#fff'), splat: 0, splatC: lin('#fff'), flake: 0, flakeC: lin('#fff') };
+const PLAIN = { pores: 0, dyed: 1, face: 3, frame, len: 1, edgeN: new THREE.Vector2(), woodC: flat, woodN: flat, field: flat, line: flat, cali: 0, edge: 0, caliW: 60, edgeW: 30, wet: 1, bind: 0, bindW: 0, bindH: 0, bindC: lin('#fff'), splat: 0, splatC: lin('#fff'), flake: 0, flakeC: lin('#fff') };
 // Same finish for other painted wooden parts (neck, headstock); uv planar in mm, region: [x0, Y0, w, h]. Cached, never dispose it.
 export function paintMaterial(s, { gloss = true, wood = 'maple', rear, ...cut } = {}) {
   const F = lookOf(s), finish = gloss ? 'gloss' : 'satin', crack = cracks(s, F, finish, rear), { region, ppm } = cut;
   if (F.mode === 'natural') return woodMaterial(wood, { ...cut, finish });
-  const sheer = MODES.indexOf(F.mode) < 5;                                                                            // the wood shows through, with one colour of a burst or fade
-  return keep('paint' + JSON.stringify([F, gloss, crack, region, sheer && [wood, cut]]), () => {
+  const sheer = MODES.indexOf(F.mode) < 5;                                                                            // the wood shows through, with one colour of a burst or fade. On a neck it is tinted lacquer: no dye gathers in the grain (dyed)
+  return keep('paint' + JSON.stringify([F, gloss, crack, region, sheer && [wood, cut, rear]]), () => {
     if (sheer) {
       const raw = woodMaterial(wood, { ...cut, finish: 'raw' }), one = F.mode === 'denim' ? F : { ...F, mode: 'trans', c: [F.c[F.mode === 'burst' ? 1 : 0]] };
-      const b = bake({ ...cut, maps: ['color', 'normal'], key: 'finish', frag: FINISH, uniforms: { ...PLAIN, ...colours(one), ...crack.uniforms, woodC: raw.map, woodN: raw.normalMap } }), m = new THREE.MeshPhysicalMaterial({ name: 'wood painted' });
+      const b = bake({ ...cut, maps: ['color', 'normal'], key: 'finish', frag: FINISH, uniforms: { ...PLAIN, ...colours(one), ...crack.uniforms, woodC: raw.map, woodN: raw.normalMap, dyed: +!rear } }), m = new THREE.MeshPhysicalMaterial({ name: 'wood painted' });
       for (const t of [b.color, b.normal]) { t.repeat.set(1 / region[2], 1 / region[3]); t.offset.set(-region[0] / region[2], -region[1] / region[3]); }
       set(m, surfaceOf(one, finish, false, b, b.normal)); return m;
     }
