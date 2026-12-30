@@ -105,7 +105,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 
 ## The sister site
 
-`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. Made here and not there yet: the reflections of bright metal and the mirrored studio for left-handed guitars (`studioEnvironment` and `furnish` in scene.js), the views turned out of the glare (`VIEWS`), and painted heads and necks in exactly the body's translucent colour (`paintMaterial` in finish.js).
+`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. Made here and not there yet: the reflections of bright metal and the mirrored studio for left-handed guitars (`studioEnvironment` and `furnish` in scene.js), the views turned out of the glare (`VIEWS`), and painted heads and necks in exactly the body's translucent colour (`paintMaterial` in finish.js), oil that darkens and warms the wood (`WET`), and black stain with calmer grain (`stain`).
 
 ## Known limits
 
