@@ -183,7 +183,7 @@ void bake(vec2 p){
 }`;
 
 // ---- options -> uniforms ----
-const COATS = { gloss: { clearcoat: 1, clearcoatRoughness: .03 }, satin: { clearcoat: .9, clearcoatRoughness: .37 }, raw: { clearcoat: 0, clearcoatRoughness: .5 }, oil: { clearcoat: .3, clearcoatRoughness: .46 } }, WET = { gloss: 1, satin: .85, raw: .15, oil: 2 };      // how far it darkens bare wood; above 1 it turns it golden as well
+const COATS = { gloss: { clearcoat: 1, clearcoatRoughness: .03 }, satin: { clearcoat: .9, clearcoatRoughness: .37 }, raw: { clearcoat: 0, clearcoatRoughness: .5 }, oil: { clearcoat: .4, clearcoatRoughness: .32 } }, WET = { gloss: 1, satin: .85, raw: .15, oil: 2 };      // how far it darkens bare wood; above 1 it turns it golden as well
 const coatOf = (s, top) => ({ 'clear-gloss': 'gloss', 'satin-matte': 'satin', 'ultra-thin-raw-tone-satin': 'raw', 'tung-oil': 'oil', 'gloss-top-raw-tone-body': top ? 'gloss' : 'raw', 'gloss-top-tung-oil-body': top ? 'gloss' : 'oil' })[s.coat];
 const BIND = { 'natural-top-wood': [1, 3, 0], 'natural-top-wood-on-bevel': [1, 0, 0], 'deep-natural-top-wood': [1, 6, 7], 'multi-layer': [3, 3.4, 6.35], black: [2, 2.2, 6.35, '#121214'], white: [2, 2.2, 6.35, '#e9e8e3'], cream: [2, 2.2, 6.35, '#e4d2a2'], abalone: [4, 3, 0] };
 const colours = F => { const c = F.c.slice(0, 4).map(lin); return { mode: MODES.indexOf(F.mode), C: [0, 1, 2, 3].map(i => c[i] || c[0] || lin('#808080')), nC: c.length, alt: +!!(F.deep || F.rainbow || F.clear || F.digital), metalAmt: /pearl|white/i.test(F.name) ? .5 : F.mode === 'shift' ? .92 : .85 }; };

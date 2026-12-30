@@ -60,7 +60,7 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 
 **The page**
 - Dark for everyone, whatever the visitor's system is set to. The Light button lasts for that visit.
-- It opens with `START` in `js/data.js`, a copy of one of Yildizian's own guitars: [the baritone Tele](https://www.instagram.com/yildizianguitars/p/DQBy0GhiAMA/), as the owner asked. `preview.jpg` in the README shows the same build.
+- It opens with `START` in `js/data.js`, a copy of one of Yildizian's own guitars: [the baritone Tele](https://www.instagram.com/yildizianguitars/p/DQBy0GhiAMA/), as the owner asked, with its forearm contour. One of the light panels (`BOXES` in scene.js) is there so that the contour shows in the opening view. `preview.jpg` in the README shows the same build.
 - Dragging sideways turns the guitar. Dragging up or down tilts it, or moves along it once zoomed in.
 - Export gives any set of views, on one picture or as separate files. The build sheet is optional.
 - Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture and these links (`links/*.svg`).
@@ -106,7 +106,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 
 ## The sister site
 
-`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. Made here and not there yet: the reflections of bright metal and the mirrored studio for left-handed guitars (`studioEnvironment` and `furnish` in scene.js), the views turned out of the glare (`VIEWS`), and painted heads and necks in exactly the body's translucent colour (`paintMaterial` in finish.js), oil that darkens and warms the wood (`WET`), and black stain with calmer grain (`stain`).
+`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. Made here and not there yet: the reflections of bright metal and the mirrored studio for left-handed guitars (`studioEnvironment` and `furnish` in scene.js), the views turned out of the glare (`VIEWS`), and painted heads and necks in exactly the body's translucent colour (`paintMaterial` in finish.js), oil that darkens and warms the wood (`WET`), black stain with calmer grain (`stain`), and the light panel that shows the forearm contour in the opening view (`BOXES`).
 
 ## Known limits
 

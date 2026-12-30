@@ -28,6 +28,7 @@ const EXPOSURE = 1.78, AMBIENT = .45, ROOM = 1600;   // ROOM: distance of the so
 const BOXES = [
   { az: -38, el: 27, w: 1200, h: 1450, L: 5.5, key: 1.75 },
   { az: -33, el: -13, w: 620, h: 1250, L: 2.2 },                            // a white panel: from the front it shows only in the forearm facet of a gloss body
+  { az: -90, el: -20, w: 1100, h: 1500, L: 1.9 },                          // the same for the angle the site opens with. Large and dim, so satin tops show the facet too and gloss ones don't glare
   { az: 64, el: 6, w: 420, h: 1900, L: 3.6, key: .35 },
   { az: -112, el: 8, w: 260, h: 1900, L: 6 },
   { az: 128, el: 12, w: 300, h: 1900, L: 6 },

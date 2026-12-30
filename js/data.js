@@ -262,7 +262,7 @@ export function normalise(input) {
 export const cracked = (s, rear) => filled(s) && (s.crack === 'all' || s.crack === (rear ? 'back' : 'front'));
 export const opt = (s, id) => GROUPS.find(g => g.id === id).opts.find(o => o.id === s[id]);
 // The build the site opens with, as a link. Links hold only what differs from each option's `def`: change this line, not a `def`, or links people have saved turn into other guitars
-const START = 'shape=telecaster&scale=28&topType=none&armCut=0&bellyCut=22&binding=natural-top-wood&trans=black-stain&cali=none&edge=none&coat=tung-oil&rear=natural-clear&head=tele-style&truss=wheel&board=ebony-less-colour-variation&inlayMat=mother-of-pearl&pu=passive-humbuckers&puLay=h&poles=double-rails&mount=metal-rings&cavity=back&controls=1&knob=black-no-line&switch=none&jack=square-plate&guard=none&hw=black&bridge=evertune&cover=maple';
+const START = 'shape=telecaster&scale=28&topType=none&armCut=14&bellyCut=22&binding=natural-top-wood&trans=black-stain&cali=none&edge=none&coat=tung-oil&rear=natural-clear&head=tele-style&truss=wheel&board=ebony-less-colour-variation&inlayMat=mother-of-pearl&pu=passive-humbuckers&puLay=h&poles=double-rails&mount=metal-rings&cavity=back&controls=1&knob=black-no-line&switch=none&jack=square-plate&guard=none&hw=black&bridge=evertune&cover=maple';
 export const encode = s => { const d = defaults(), q = new URLSearchParams(GROUPS.filter(g => String(s[g.id]) !== String(d[g.id])).map(g => [g.id, s[g.id]])).toString(); return q === START ? '' : q || 'shape=' + s.shape; };
 export const decode = h => normalise(Object.fromEntries([...new URLSearchParams(h.replace(/^#/, '') || START)].filter(([k]) => GROUPS.some(g => g.id === k))));
 export const inMm = v => +v ? v + ' mm' : 'None';
