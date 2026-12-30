@@ -94,6 +94,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 ## Rules and traps
 
 - **Never change a group's `def`, and never rename or reuse an option id.** Links people saved hold only the differences from `def`, so they would turn into other guitars. Removing an option is fine: old links fall back to one that exists. To change the build the site opens with, replace `START`.
+- Black dots on the page mean invalid pixels, usually from points without a normal. `mend` in parts.js repairs those in every part after it is built. Stills from shot.mjs hide such dots, so look at the live page too.
 - An option that does nothing is usually missing from the `deps` of its part, or from `FINISH_KEYS` in finish.js.
 - Never dispose materials from `woodMaterial`, `paintMaterial`, `metal` or `plastic`: they are shared and cached. `trim` in bake.js frees the wood, paint and wear textures once they are off the guitar; a new cache of textures should go through `keep` as well, or phones run out of memory.
 - Uvs of wooden parts are positions in mm (u = x, v = Y), so the grain runs on from part to part.

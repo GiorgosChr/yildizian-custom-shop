@@ -33,6 +33,8 @@ The three standard models as links: `node -e "import('./js/data.js').then(D=>D.G
 
 Good cameras: whole guitar 2150 mm from [0,320,0], body 900 from [5,60,0], headstock 420 from [5,740,0], bridge 420 from [20,0,0], neck joint az 180 to 205, 520 from [0,210,-20].
 
+These are stills. The page itself draws a quicker version, with faults of its own: `node .claude/skills/look/preview.mjs '#shape=rg'` saves a sharp picture of the page with that build as `out/page.png` (`'#'` for the opening build).
+
 Judge the pictures, don't just take them. Go close, look at front, back and edges, and put a photo of the real part beside them. After a change to a shape or position check all three bodies, a hardtail and a tremolo, a reversed headstock, and left-handed.
 
 ## Tests

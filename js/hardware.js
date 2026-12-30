@@ -120,7 +120,7 @@ function headstock(b, C) {
   for (const { q, P, turn: a } of ways) {
     const flat = M.clone().multiply(place(q.x, q.Y, H.faceZ, { rz: q.axis })), m = flat.clone().multiply(place(0, 0, 0, { s: [q.side, 1, 1] }));
     const mark = (name, width, u, v, w, hw = s.hw, rz = 0) => b.add(engraved(hw), logo(name, width), flat.clone().multiply(place(q.side * u, v, w - .03, { ry: PI })).multiply(place(0, 0, 0, { rz })));      // not mirrored with the tuner
-    T.draw(b, C, (x, y, z, o) => m.clone().multiply(place(x, y, z, o)), { B: -H.thickness, ...P, mark, turn: atan2(sin(a - q.axis), q.side * cos(a - q.axis)) });
+    T.draw(b, /gotoh/.test(s.tuners) ? { ...C, body: C.bright } : C, (x, y, z, o) => m.clone().multiply(place(x, y, z, o)), { B: -H.thickness, ...P, mark, turn: atan2(sin(a - q.axis), q.side * cos(a - q.axis)) });
   }
   const held = lock && H.tilt ? barOver(b, C, M, ways) : H.tilt || !T.split ? {} : treeOver(b, C, M, ways.filter(w => w.k > 3));
   return t => { const w = ways[t.i]; return [t.nut, w.over, ...(held[t.i] ? [held[t.i]] : []).concat(w.wraps, w.end).map(p => turn(M, p))]; };

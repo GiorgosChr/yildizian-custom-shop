@@ -97,7 +97,7 @@ varying vec3 vN; void main(){
 #include <defaultnormal_vertex>
 #include <begin_vertex>
 #include <project_vertex>
-vN = transformedNormal; }`, fragmentShader: 'varying vec3 vN; void main(){ gl_FragColor = vec4(normalize(vN) * (gl_FrontFacing ? 1. : -1.), 1.); }' });
+vN = transformedNormal; }`, fragmentShader: 'varying vec3 vN; void main(){ gl_FragColor = vec4(vN / max(length(vN), 1e-6) * (gl_FrontFacing ? 1. : -1.), 1.); }' });
 // Ground-truth ambient occlusion (horizon search in screen space, distances in mm)
 const AO_GLSL = `uniform sampler2D tDepth, tNormal; uniform mat4 invProj; uniform vec4 proj; uniform vec2 size; uniform float centre, seed; uniform int slices, steps; varying vec2 vUv;
 const float R = 55.;

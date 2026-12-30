@@ -20,7 +20,7 @@ const all = await Promise.all(Array.from({ length: N }, async (_, w) => {
     for (const [k, [name, state]] of jobs.entries()) {
       if (k % N !== w) continue; const s = state(); if (!s) { out.bad.push(name + ' cannot be reached'); continue; }
       await mark(name); const t = performance.now();
-      try { viewer.setGuitar(guitar.root, guitar.update(s)); viewer.render(1); guitar.root.traverse(m => { const a = m.geometry?.attributes.position.array; if (a) for (let i = 0; i < a.length; i += 31) if (!Number.isFinite(a[i])) { out.bad.push(`${name} broken geometry in ${m.material.name}`); break; } }); } catch (e) { out.bad.push(`${name} ${e.message}`); }
+      try { viewer.setGuitar(guitar.root, guitar.update(s)); viewer.render(1); guitar.root.traverse(m => { const a = m.geometry?.attributes.position.array; if (a) for (let i = 0; i < a.length; i += 31) if (!Number.isFinite(a[i])) { out.bad.push(`${name} broken geometry in ${m.material.name}`); break; } const n = m.geometry?.attributes.normal?.array; if (n) for (let i = 0; i < n.length; i += 3) if (!(n[i] ** 2 + n[i + 1] ** 2 + n[i + 2] ** 2 > .2)) { out.bad.push(`${name} a point without a normal in ${m.material.name}`); break; } }); } catch (e) { out.bad.push(`${name} ${e.message}`); }
       const ms = performance.now() - t; if (ms > 1500) out.slow.push(`${name} ${Math.round(ms)} ms`); if (++out.n % 8 === 0) await new Promise(r => setTimeout(r));
     }
     return out;
