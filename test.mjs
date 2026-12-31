@@ -77,7 +77,7 @@ export function overlaps(input) {
   const back = [...cut.filter(h => h.side === 'back'), ...(L.neckPlate ? [{ name: 'neck plate', o: rect(L.neckPlate) }] : []), ...(L.backPlate ? [{ name: 'tremolo', o: rect(L.backPlate) }] : []), ...L.strapButtons.filter(q => q.back).map(q => ({ name: 'strap button', o: disc(q.x, q.Y, 7.2) }))];
   for (const a of [...top, ...back]) a.b = box(a.o);
   for (const [side, list, margin] of [['top', top, 1], ['back', back, 1.5]]) list.forEach((a, i) => {
-    const e = a.open ? 9 : once(L.outlineKey + a.o.length + a.o[0] + a.o.at(-7), () => a.o.every(p => inside(body, p)) ? Math.min(...a.o.map(p => away(body, p))) : -1); if (e < 1) note(`${side}: ${a.name} at the edge of the body`, s, e);
+    const e = a.open ? 9 : once(L.outlineKey + a.o.length + a.o[0] + a.o.at(-7), () => a.o.every(p => inside(body, p)) ? Math.min(...a.o.map(p => away(body, p))) : -1); if (e < (a.name === 'neck bolt' ? 1.5 : 1)) note(`${side}: ${a.name} at the edge of the body`, s, e);
     for (const b of list.slice(i + 1)) if (a.name !== b.name && !apart(a.b, b.b, margin)) { const v = gap(a.o, b.o); if (v < margin) note(`${side}: ${a.name} and ${b.name}`, s, v); }
   });
 }

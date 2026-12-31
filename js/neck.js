@@ -112,9 +112,9 @@ function rimOf({ nut, head, halfAt }, R) {
 // A Strandberg flares just before the body, measured on a real one, and a neck-through goes on as it is
 function heelOf(s, L) {
   const [d1, d12] = THICK(s.profile), Y1 = L.fretAt(1), Y12 = L.fretAt(12), plain = Y => lerp(d12, d1, (Y - Y12) / (Y1 - Y12)) - (L.BOARD_Z - JOINT), { tongue: T, block: H } = L;
-  if (s.joint === 'neck-through') return { depth: plain, square: () => 0 };
+  if (s.joint === 'neck-through' || L.round) return { depth: plain, square: () => 0 };
   if (L.flares) return { depth: Y => lerp(plain(Y), JOINT + 16, clamp((T + 18 - Y) / 20, 0, 1) ** 2), square: Y => smooth(T - 6, T - 72, Y) };
-  const block = 19.9, more = block - plain(H), run = Math.sqrt(900 - (30 - more) ** 2);
+  const block = Math.max(L.pocket, plain(H) + .5), more = block - plain(H), run = Math.sqrt(900 - (30 - more) ** 2);
   return { depth: Y => Y <= H ? block : plain(Y) + 30 - Math.sqrt(900 - clamp(H + run - Y, 0, run) ** 2), square: Y => smooth(H + 26, H, Y) };
 }
 // The shaft from the body end of the fretboard on. Heights are above the nut line; on a multiscale the rows are slanted. A neck-through follows the carved heel up to a paint line between the two cutaways, where the body gets wider than the neck

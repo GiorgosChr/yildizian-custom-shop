@@ -155,14 +155,14 @@ function lockingNut(b, C) {
 }
 
 // ---- body hardware ----
-const BOLT = 7.2;      // radius of a ferrule's recess
 function neckJoint(b, C) {
-  const { L, surf } = C, P = L.neckPlate, down = (x, Y, h, o) => place(x, Y, surf.back(x, Y) - h, { ...BACK, ...o });
+  const { L, surf } = C, P = L.neckPlate, r = L.recess, down = (x, Y, h, o) => place(x, Y, surf.back(x, Y) - h, { ...BACK, ...o });
   if (P) {
     b.add(C.bright, slab(rect(P.w, P.h, 4.5, P.x, P.Y), 1.5, { bevel: [.4, 0] }), place(0, 0, surf.back(P.x, P.Y) - 1.5));
     for (const [x, Y] of L.bolts) { b.add(cavity(), rod(4.25, .02), down(x, Y, 1.5)); b.screw(C.bright, down(x, Y, 3.15, { rz: x + Y }), 4.05, 'phillips', 'button', 1.6); }      // oval heads in countersunk holes
   } else for (const [x, Y] of L.bolts) {                                                       // drilled straight, so the rims show in a sloping heel
-    b.add(C.body, lathe([[BOLT + .1, -3.4], [BOLT + .1, -.5], [BOLT - .4, -.1], [5.9, -.4, .3], [5.4, -1.9], [0, -1.9]], 48), down(x, Y, 0)); b.screw(metal(C.s.hw, 'satin'), down(x, Y, .1, { rz: x * 7 }), 5.2, 'phillips', 'button', 2);
+    const bare = r < 7; if (bare) b.add(cavity(), rod(r, .1), down(x, Y, -3.2)); else b.add(C.body, lathe([[r + .1, -3.4], [r + .1, -.5], [r - .4, -.1], [5.9, -.4, .3], [5.4, -1.9], [0, -1.9]], 48), down(x, Y, 0));
+    b.screw(metal(C.s.hw, 'satin'), down(x, Y, bare ? -.9 : .1, { rz: x * 7 }), bare ? 4.6 : 5.2, 'phillips', 'button', 2);
   }
 }
 // Frame on the back of the body at (x, Y), +Z out of the wood
@@ -224,7 +224,7 @@ export function build(s, L, surf) {
 // Holes: the bridge's own, ferrules of the neck bolts, spring cavity on the back, room for the spoke wheel of the truss rod (drawn by neck.js)
 export function routes(s, L) {
   const holes = L.less ? headlessRoutes(s, L) : bridgeRoutes(s, L), c = L.tremCover;
-  if (!L.neckPlate) { const { back } = bodySurface(s, L); holes.push(...L.bolts.map(([x, Y]) => ({ side: 'back', name: 'neck bolt', outline: circle(BOLT, x, Y, 40), depth: L.BODY_T + back(x, Y) + 3 }))); }
+  if (!L.neckPlate) { const { back } = bodySurface(s, L); holes.push(...L.bolts.map(([x, Y]) => ({ side: 'back', name: 'neck bolt', painted: L.recess < 7, outline: circle(L.recess, x, Y, 40), depth: L.BODY_T + back(x, Y) + 3 }))); }
   // the body of a Strandberg is open beside the neck where its tongue is narrower, so the side of the neck shows
   if (L.flares && s.joint !== 'neck-through') { const h = L.halfAt, y0 = L.end + 8; holes.push({ side: 'top', name: 'neck pocket', painted: true, depth: 16.05, outline: [[1 - h(y0), y0], [h(y0) - 1, y0], [h(189) - 1, 189], [h(189) + 9, 189], [h(230) + 9, 285], [-h(285) - .8, 285], [-h(245) - .8, 244.5], [1 - h(244), 244.5]] }); }
   if (s.truss === 'wheel') { const y1 = L.endAt(0) + 2, y0 = L.wheelY - 1.6; holes.push({ side: 'top', name: 'truss rod', outline: rect(17, y1 - y0, 3, 0, (y0 + y1) / 2), depth: 13 }); }

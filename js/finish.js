@@ -40,12 +40,12 @@ const shapeOf = (s, L) => { const surf = surface.bodySurface(s, L); return shape
   const line = new THREE.DataTexture(a, n, 2, THREE.RGBAFormat, THREE.FloatType); line.needsUpdate = true;
   const rt = new THREE.WebGLRenderTarget(w * 1.5, h * 1.5, { type: THREE.HalfFloatType, depthBuffer: false }), r = getBakeRenderer(), old = r.getRenderTarget();
   FIELD.uniforms.line.value = line; FIELD.uniforms.frame.value = frame; FIELD.uniforms.len.value = len; r.setRenderTarget(rt); r.render(stage, eye); r.setRenderTarget(old);
-  return { key: surf.key, len, region: [x0, y0, w, h], uniforms: { field: rt.texture, line, len, frame, dip: new THREE.Vector4(...surf.dip), edgeN: new THREE.Vector2(...{ beveled: [0, 2], sculpted: [2.35, 2.35] }[s.edges] || [2, 2]) }, dispose() { rt.dispose(); line.dispose(); } };
+  return { key: surf.key, len, region: [x0, y0, w, h], uniforms: { field: rt.texture, line, len, frame, dip: new THREE.Vector4(...surf.dip), arms: [0, 1].map(i => new THREE.Vector4(...surf.arms[i] || [])), edgeN: new THREE.Vector2(...{ beveled: [0, 2], sculpted: [2.35, 2.35] }[s.edges] || [2, 2]) }, dispose() { rt.dispose(); line.dispose(); } };
 }); };
 
 const COMMON = `
 const vec3 LUM = vec3(.3, .6, .1);
-uniform sampler2D field, line; uniform vec4 frame, dip; uniform vec2 edgeN; uniform int face; uniform float len, bindW, bindH;
+uniform sampler2D field, line; uniform vec4 frame, dip, arms[2]; uniform vec2 edgeN; uniform int face; uniform float len, bindW, bindH;
 vec4 rim(float u, int row){ int n = textureSize(line, 0).x; float x = fract(u) * float(n); int i = int(x) % n; return mix(texelFetch(line, ivec2(i, row), 0), texelFetch(line, ivec2((i + 1) % n, row), 0), fract(x)); }
 vec3 edgeAt(vec2 q){ return texture(field, (q - frame.xy) / frame.zw).rgb; }
 float along(vec2 q){ return texelFetch(field, ivec2((q - frame.xy) / frame.zw * vec2(textureSize(field, 0))), 0).b / len; }      // nearest place on the rim, 0..1
@@ -59,6 +59,8 @@ float unroll(inout vec2 p, inout float d, vec2 w, vec2 aside){
 // Scoop behind a headless bridge: mm above its edge, and its depth. The same as in surface.js
 float dipEdge(vec2 q){ float u = max(abs(q.x) - dip.w, 0.), k = q.x < 0. ? .0307 : .0217; return (q.y - dip.x - dip.y * q.x + k * pow(u, 1.7)) / sqrt(1. + 2.89 * k * k * pow(u, 1.4)); }
 float dipAt(vec2 q){ return dip.z > 0. ? dip.z * sin(clamp(-dipEdge(q) / 28., 0., 1.) * 1.5708) : 0.; }
+// How deep the forearm facets cut into the wood, on the bodies whose top doesn't bend over them
+float armAt(vec2 q){ return q.y > 110. ? 0. : arms[0].w * max(dot(arms[0].xyz, vec3(q, 1.)), 0.) + arms[1].w * max(dot(arms[1].xyz, vec3(q, 1.)), 0.); }
 // Place on the side at p: rim point and mm below the top. under: mm below the edge of the top, facets included
 vec3 onSide(vec2 p, out float under){ vec4 r = rim(p.x / len, 0); under = ${BODY_T}. - p.y - r.z; return vec3(r.xy, ${BODY_T}. - p.y); }`;
 
@@ -67,8 +69,8 @@ const BARE = WOOD_GLSL + COMMON + `
 uniform vec4 stripe[3]; uniform int lay, pieces, capped, ash; uniform float amt, neckHalf, capT;
 void bake(vec2 p){
   vec2 q = p, aside = asideOf(face == 2 ? p.x / len : along(p)); float d = edgeAt(p).r, t = 1., z = 0., cut = 0., glue = 9., lean = 1., k = 1., black = -9., r; int slot = 0; vec3 P, c, n;
-  if (face == 2) { vec3 o = onSide(p, cut); q = o.xy; z = o.z; }
-  else { float u = along(p); vec4 r = rim(u, 0), e = rim(u, 1); t = unroll(q, d, face == 0 ? vec2(r.w, e.x) : e.yz, aside); cut = (face == 0 ? e.x : e.z) * cutOf(t, face == 0 ? edgeN.x : edgeN.y); z = face == 0 ? cut + r.z * t : ${BODY_T}. - cut; if (face == 0) { float s = dipAt(q); cut += s; z += s; } }
+  if (face == 2) { vec3 o = onSide(p, cut); q = o.xy; z = o.z; cut += armAt(q); }
+  else { float u = along(p); vec4 r = rim(u, 0), e = rim(u, 1); t = unroll(q, d, face == 0 ? vec2(r.w, e.x) : e.yz, aside); cut = (face == 0 ? e.x : e.z) * cutOf(t, face == 0 ? edgeN.x : edgeN.y); z = face == 0 ? cut + r.z * t : ${BODY_T}. - cut; if (face == 0) { float s = dipAt(q), m = armAt(q); cut += s + m; z += s + m * (1. - t); } }
   if (capped == 1 && face != 1 && cut < capT) {
     float x = abs(q.x); slot = 1; k = amt; P = vec3(lay == 1 ? vec2(q.x + 85., q.y) : lay == 2 ? vec2(x * .82 + q.y * .57, q.y * .82 - x * .57) : vec2(x, q.y), cut);
     if (lay != 1) { glue = x * 1.6; lean = q.x < 0. ? -1. : 1.; }
@@ -243,7 +245,7 @@ export function bodyMaterials(s, L) {
 }
 
 // Uniforms without a body: no edges, bursts, splatter or binding
-const PLAIN = { pores: 0, dyed: 1, face: 3, frame: new THREE.Vector4(0, 0, 1, 1), dip: new THREE.Vector4(), dipM: 0, dipC: lin('#fff'), len: 1, edgeN: new THREE.Vector2(), woodC: flat, woodN: flat, field: flat, line: flat, cali: 0, edge: 0, caliW: 60, edgeW: 30, wet: 1, bind: 0, bindW: 0, bindH: 0, bindC: lin('#fff'), splat: 0, splatC: lin('#fff'), flake: 0, flakeC: lin('#fff') };
+const PLAIN = { pores: 0, dyed: 1, face: 3, frame: new THREE.Vector4(0, 0, 1, 1), dip: new THREE.Vector4(), arms: [new THREE.Vector4(), new THREE.Vector4()], dipM: 0, dipC: lin('#fff'), len: 1, edgeN: new THREE.Vector2(), woodC: flat, woodN: flat, field: flat, line: flat, cali: 0, edge: 0, caliW: 60, edgeW: 30, wet: 1, bind: 0, bindW: 0, bindH: 0, bindC: lin('#fff'), splat: 0, splatC: lin('#fff'), flake: 0, flakeC: lin('#fff') };
 // Same finish for other painted wooden parts (neck, headstock); uv planar in mm, region: [x0, Y0, w, h]. Cached, never dispose it.
 export function paintMaterial(s, { gloss = true, wood = 'maple', rear, ...cut } = {}) {
   const F = lookOf(s), finish = gloss ? 'gloss' : 'satin', crack = cracks(s, F, finish, rear), { region, ppm } = cut;

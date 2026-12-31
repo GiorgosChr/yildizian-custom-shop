@@ -416,10 +416,10 @@ function addJack(b, s, L, surf) {
   // in the edge, on the point of the outline nearest to the given one
   const o = L.outline, n = o.length, d = p => hypot(p[0] - J.x, p[1] - J.Y), i = o.reduce((a, p, j) => d(p) < d(o[a]) ? j : a, 0), a = o[(i - 5 + n) % n], c = o[(i + 5) % n], T = V(c[0] - a[0], c[1] - a[1], 0).normalize(), out = V(T.y, -T.x, 0), M = new THREE.Matrix4().makeBasis(T, out.clone().cross(T), out).setPosition(...o[i], -L.BODY_T / 2);
   if (J.type === 'side-cup') return cup(b, bright(s), M);
-  if (J.type === 'square-plate') {                             // bent to the edge of the body, as high as its flat part allows
+  if (/plate$/.test(J.type)) {                                 // bent to the edge of the body, a square one as high as its flat part allows
     const P = Array.from({ length: 121 }, (_, j) => { const p = o[(i + j - 60 + n) % n], x = p[0] - o[i][0], y = p[1] - o[i][1]; return [x * T.x + y * T.y, x * out.x + y * out.y]; }), bow = x => { const j = P.findIndex(p => p[0] >= x), [a, c] = [P[j - 1], P[j]]; return a[1] + (c[1] - a[1]) * (x - a[0]) / (c[0] - a[0]); };
-    const [, up, , down] = edgeOf(s), h = min(36, L.BODY_T - up - down), y0 = (down - up) / 2, hw = metal(s.hw, /black/.test(s.hw) ? 'satin' : 'polished'), lie = (x, y) => seat((u, v) => bow(u), x, y, 0, 1, 1.5);
-    b.add(hw, drape(slab(rect(36, h, 3.2, 0, y0), 1.5, { bevel: [0, .5] }), bow, 3), M); for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) oval(b, s, M.clone().multiply(lie(x * 14, y0 + y * (h / 2 - 4))), 1.9, x + y, hw);
+    const [, up, , down] = edgeOf(s), y0 = (down - up) / 2, eye = J.type === 'oval-plate', h = min(36, L.BODY_T - up - down), plate = eye ? Array.from({ length: 96 }, (_, k) => { const a = k / 96 * TAU; return [23.5 * cos(a), y0 + 12.5 * Math.sign(sin(a)) * abs(sin(a)) ** 1.3]; }) : rect(36, h, 3.2, 0, y0), hw = metal(s.hw, /black/.test(s.hw) ? 'satin' : 'polished'), lie = (x, y) => seat((u, v) => bow(u), x, y, 0, 1, 1.5);
+    b.add(hw, drape(slab(plate, 1.5, { bevel: [0, .5] }), bow, 3), M); for (const [x, y] of eye ? [[-18.5, 0], [18.5, 0]] : [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, y]) => [x * 14, y * (h / 2 - 4)])) oval(b, s, M.clone().multiply(lie(x, y0 + y)), 1.9, x + y, hw);
     return socket(b, metal('nickel', 'polished'), at(M, 0, y0, 1.5));
   }
   b.add(bright(s), lathe([[10, -1.5], [10, .7], [9.3, 1.3], [8.2, 1.3], [8, .2], [4, .2]], 64, .3), M); socket(b, metal(s.hw, 'polished'), at(M, 0, 0, -.6));
@@ -489,7 +489,7 @@ export function build(s, L, surf) {
   L.knobs.forEach((k, i) => (s.controls === '2s' && i ? stacked : knob)(b, s, on(k, 0), /numbered/.test(s.knob) ? [0, .1, -.07, .05][i] : [-.7, .5, 2.2, -1.9][i], s.shape === 'telecaster'));
   if (L.switch.type !== 'none') addSwitch(b, s, L, on(L.switch, L.switch.angle));
   L.minis.forEach((m, i) => addMini(b, s, on(m, L.switch.angle), i));
-  addJack(b, s, L, surf); if (L.cover) addCover(b, s, L, surf, L.cover);
+  addJack(b, s, L, surf); for (const c of L.covers) addCover(b, s, L, surf, c);
   return b.into(new THREE.Group());
 }
 // Holes the body needs. bridges.js cuts the one for the bridge pickup of a Tele
@@ -499,6 +499,6 @@ export function routes(s, L) {
   if (blade(L)) out.push({ side: 'top', outline: turn(L.switch, skin(L, L.switch) ? rect(49, 11, 2) : slot(1.5, -13.2, 0, 13.2, 0)), depth: 14 });
   if (L.jack.type === 'top') out.push({ side: 'top', outline: turn(L.jack, grow(boatLines().Q, 1.4)), depth: 18.5, painted: false });
   if (L.jack.type === 'back') out.push({ side: 'back', name: 'jack', outline: turn(L.jack, grow(jackLines().Q, .9)), depth: 18.5 });
-  if (L.cover) out.push({ side: 'back', outline: grow(L.cover.outline, GAP), depth: 2 });
+  for (const c of L.covers) out.push({ side: 'back', outline: grow(c.outline, GAP), depth: 2 });
   return out;
 }
