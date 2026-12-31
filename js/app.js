@@ -6,6 +6,7 @@ import { createGuitar } from './guitar.js';
 import { loadWoods, woodSwatch } from './woods.js';
 import { filmSwatch } from './electronics.js';
 import { sectionSwatch } from './neck.js';
+import { outlineSwatch } from './layout.js';
 
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -32,7 +33,7 @@ function set(change, id) { S = normalise({ ...S, ...change }); sync(); draw(id);
 
 // ---- option panel: built once, then only updated ----
 // options named in each section header; of alternatives (a|b) the first that applies
-const HEADS = { Model: ['shape', 'scale'], Body: ['body', 'top'], Finish: ['trans|burst|solid|metal|sparkle|special|customColor|finish', 'edge'], Neck: ['neck'], Fretboard: ['board'], 'Pickups & electronics': ['pu', 'puLay'], Hardware: ['hw', 'bridge'] };
+const HEADS = { Model: ['shape', 'scale|multi'], Body: ['body', 'top'], Finish: ['trans|burst|solid|metal|sparkle|special|customColor|finish', 'edge'], Neck: ['neck'], Fretboard: ['board'], 'Pickups & electronics': ['pu', 'puLay'], Hardware: ['hw', 'bridge'] };
 const TYPE = { trans: 'trans', burst: 'burst', metal: 'metal', hw: 'metal', puMetal: 'metal', puSolid: 'metal', sparkle: 'sparkle', flake: 'sparkle' };
 const swatchType = (g, o) => o.id === 'none' ? 'no' : o.rainbow ? 'rainbow' : o.type ? o.type : /fade|shift|denim|onyx|acrylic/.test(o.mode) ? o.mode : o.mode ? 'multi' : TYPE[g.id] || 'plain';
 const swatch = o => { const i = el('i'); o.c.forEach((c, k) => i.style.setProperty('--c' + (k || ''), c)); return i; };
@@ -52,7 +53,7 @@ const says = change => Object.entries(change).map(([k, v]) => { const g = GROUPS
 const flat = o => { const c = el('canvas', { width: 3, height: 2 }), g = c.getContext('2d'); g.fillStyle = o.tex ? o.c[0] : WOODS[o.wood || o.id].a; g.fillRect(0, 0, 3, 2); return c; };   // without WebGL
 const thumbs = new Map(), lazy = new IntersectionObserver(es => es.forEach(async ({ isIntersecting, target: c }) => {
   if (!isIntersecting) return; lazy.unobserve(c);
-  const o = c.option, k = JSON.stringify([o.wood || o.id, o.stripes]); if (!thumbs.has(k)) thumbs.set(k, (async () => (o.tex ? filmSwatch : o.section ? sectionSwatch : woodSwatch)(o))().catch(() => flat(o)));
+  const o = c.option, k = JSON.stringify([o.wood || o.id, o.stripes]); if (!thumbs.has(k)) thumbs.set(k, (async () => (o.tex ? filmSwatch : o.section ? sectionSwatch : o.outline ? outlineSwatch : woodSwatch)(o))().catch(() => flat(o)));
   const src = await thumbs.get(k); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
 }), { rootMargin: '300px' });
 let thumbsReady; const woodsLoaded = new Promise(r => { thumbsReady = r; });
@@ -69,7 +70,7 @@ const groups = SECTIONS.flatMap(([title, gs]) => gs.map(g => {
       else if (g.ui === 'chips') { if (o.c?.length) l.append(swatch(o)); l.append(o.name); }
       else {
         const c = el('canvas', { width: 3, height: 2, option: o }); if (o.id === 'none') c.className = 'none'; else if (o.from) like.push([c, o.from]); else woodsLoaded.then(() => lazy.observe(c)); l.append(c);
-        if (g.ui === 'swatch') { l.className = 'veneer'; i.ariaLabel = o.name; } else l.append(el('span', { textContent: o.name }));
+        if (g.ui === 'swatch') { l.className = 'veneer'; i.ariaLabel = o.name; } else if (o.label) i.ariaLabel = o.label; else l.append(el('span', { textContent: o.name }));
       }
       rows.push({ o, i, l }); return l;
     }));
@@ -141,15 +142,15 @@ function draw(id) {
 // Option groups, the view that shows them, points that must be in view: x, y, z and the way they face (nz 1 front, -1 back, 0 either; nx -1 bass side), and how near the camera must be (mm)
 const on = (nz, x = 90, y = 60) => [[-x, y, nz < 0 ? -44 : 0, nz], [x, y, nz < 0 ? -44 : 0, nz]], onBack = test => test.test(S.rear) ? 0 : 1, ends = nz => [[0, L.top, 0, nz], [0, L.bottom, 0, nz]], fret = (f, nz = 1, nx = 0) => [[nx * L.nut.half, L.fretAt(f, 0), 8, nz, nx]];
 const LOOK = [
-  ['shape hand', 'hero', () => ends(0)], ['scale frets', 'front', () => ends(1)],
-  ['joint', 'heel', () => [[0, 200, -30, -1]], 1300], ['body pieces ash', 'back', () => on(S.topType === 'none' ? 0 : -1)], ['relic', 'front', () => on(0)],
+  ['shape build hand', 'hero', () => ends(0)], ['strings scaleType scale multi frets', 'front', () => ends(1)],
+  ['joint', 'heel', () => [[0, L.end + 40, -30, -1]], 1300], ['body pieces ash', 'back', () => on(S.topType === 'none' ? 0 : -1)], ['relic', 'front', () => on(0)],
   ['topType top grade match splat splatStyle flake flakeStyle guard', 'front', () => on(1)], ['edges edgeSize binding fhole', 'body', () => on(1), 1500], ['armCut', 'arm', () => [[-125, -60, -6, 1, -1]], 1500], ['bellyCut', 'belly', () => [[-112, 100, -40, -1, -1]], 1500],
   ['finish trans burst solid metal sparkle special customColor customKind', 'front', () => on(onBack(/^match-top/))], ['crack under', () => S.crack === 'back' ? 'back' : 'front', () => on(S.crack === 'back' ? -1 : 1)], ['coat', () => /body/.test(S.coat) ? 'back' : 'front', () => on(/body/.test(S.coat) ? -1 : onBack(/^match-top/))], ['cali caliW edge edgeW', 'front', () => on(onBack(/with-bursts/))],
   ['rear cover', 'back', () => on(-1)], ['tremCover', 'back', () => [[0, 36, -44, -1]]],
-  ['profile', 'neck', () => [[0, L.fretAt(6, 0), -20, -1]], 1100], ['neck neckFin', 'back', () => [[0, L.end + 200, -20, -1]]], ['head reverse overlay headFin nut tuners', 'head', () => [[0, L.nut.Y + 12, 2, 1], [0, L.top - 30, -4, 1]], 900],
+  ['profile', 'neck', () => [[0, L.fretAt(6, 0), -20, -1]], 1100], ['neck neckFin', 'back', () => [[0, L.end + 200, -20, -1]]], ['head reverse tip overlay headFin nut tuners hpiece', 'head', () => [[0, L.nut.Y + 12, 2, 1], [0, L.top - Math.min(30, L.head.length / 3), -4, 1]], 900],
   ['radius', 'radius', () => [[0, L.end, 9, 1]], 320], ['board treat', 'front', () => fret(12)], ['inlay inlayMat boardBind scallop', 'board', () => fret(12), 1300], ['side', 'dots', () => fret(12, 0, -1), 800],
   ['pu puLay neckSlant puCover mount', 'body', () => on(1, 40, 70), 1500], ['fluence puMetal bobOut bobIn puCore poles poleCol puSolid puSingle rods aged', 'pickups', () => L.pickups.map(p => [0, p.Y, 0, 1]), 700], ['cavity', () => S.cavity === 'back' ? 'back' : 'controls', () => on(S.cavity === 'back' ? -1 : 1, 95, 0)], ['controls knob switch tipCol mini', 'controls', () => [...L.knobs, L.switch].map(({ x, Y }) => [x, Y, 5, 1]), 900],
-  ['jack', 'jack', () => [L.jack.type === 'top' ? [L.jack.x, L.jack.Y, 5, 1] : [L.jack.x - 12, L.jack.Y, -21, 0, 1]], 900], ['truss', 'truss', () => S.truss === 'wheel' ? [[0, L.end - 6, 5, 1]] : [[0, L.nut.Y + 16, 4, 1]], 260],
+  ['jack', 'jack', () => [L.jack.type === 'top' ? [L.jack.x, L.jack.Y, 5, 1] : L.jack.type === 'back' ? [L.jack.x, L.jack.Y, -44, -1] : [L.jack.x - 12, L.jack.Y, -21, 0, 1]], 900], ['truss', 'truss', () => S.truss === 'wheel' ? [[0, L.end - 6, 5, 1]] : L.less ? [[0, L.top, -1, 0]] : [[0, L.nut.Y + 16, 4, 1]], 260],
   ['hw', 'bridge', () => [[0, -30, 8, 0]]], ['bridge floyd', 'bridge', () => [[0, -30, 8, 1]], 900],
 ];
 let steering = false;

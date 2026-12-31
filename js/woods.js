@@ -19,10 +19,10 @@ export async function loadWoods() {
   }));
 }
 
-// GLSL for up to 4 woods per shader. p in mm: x across the grain (0 = centre line), y along the grain (up the neck), z depth below the surface.
+// GLSL for up to 5 woods per shader, photographed ones among the first 4. p in mm: x across the grain (0 = centre line), y along the grain (up the neck), z depth below the surface.
 // amount: figure strength (1 = normal). albedo: linear reflectance of bare sanded wood. normal: tangent-space unit vector (pores + fibre tilt, which gives the shimmer). rough: bare wood roughness.
 export const WOOD_GLSL = `
-uniform vec4 woodP[${4 * ROWS}];
+uniform vec4 woodP[${5 * ROWS}];
 uniform sampler2D woodTex0, woodTex1, woodTex2, woodTex3;
 vec3 wR(ivec2 c, int s){ uvec3 v = uvec3(uint(c.x), uint(c.y), uint(s)) * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return vec3(v) * 2.3283064e-10; }
 vec3 wN(vec2 p, int s){ vec2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6. - 15.) + 10.); ivec2 c = ivec2(i); return mix(mix(wR(c, s), wR(c + ivec2(1, 0), s), f.x), mix(wR(c + ivec2(0, 1), s), wR(c + ivec2(1, 1), s), f.x), f.y) * 2. - 1.; }   // three value noises, -1..1
@@ -162,8 +162,8 @@ function params(id) {
   })();
 }
 export function woodUniforms(ids) {
-  const woodP = new Float32Array(ROWS * 16), u = { woodP };
-  for (let i = 0; i < 4; i++) { const id = ids[i] ?? ids[0]; woodP.set(params(id), i * ROWS * 4); u['woodTex' + i] = photos[id] || blank; }
+  const woodP = new Float32Array(ROWS * 20), u = { woodP };
+  for (let i = 0; i < 5; i++) { const id = ids[i] ?? ids[0]; woodP.set(params(id), i * ROWS * 4); if (i < 4) u['woodTex' + i] = photos[id] || blank; }
   return u;
 }
 

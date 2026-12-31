@@ -184,21 +184,21 @@ export async function createViewer(canvas) {
   // ---- Camera. `goal` is where it should be; `now` follows like a weight on a spring: that alone gives inertia, smooth zoom and animated views. ----
   // az/el in degrees, x y z = the point looked at (the pivot), far = log of its distance, so equal steps look equal
   const slope = Math.tan(camera.fov / 2 * RAD), smooth = THREE.MathUtils.smoothstep, calm = matchMedia('(prefers-reduced-motion: reduce)'), NEAREST = Math.log(120), CLEAR = 45;
-  let L = { top: 702, bottom: -120, end: 155 }, side = 1, hull = [], wide = 385;   // stand-ins until setGuitar
+  let L = { top: 835, bottom: -145, end: 177 }, side = 1, hull = [], wide = 385;   // stand-ins until setGuitar
   const whole = w => [0, (L.top + L.bottom) / 2 - 2, -14, (L.top - L.bottom + 24) * 1.07, w];
   // Between 8 and 26 degrees a gloss top mirrors the white panel and looks washed out; only `arm` wants that, to show where the facet starts
   const VIEWS = {   // az, el, pivot x y z, height and width to fit
     hero: () => [28, 6, ...whole(wide)], front: () => [0, 0, ...whole(wide)], back: () => [180, 0, ...whole(wide)], bass: () => [-90, 0, ...whole(130)], treble: () => [90, 0, ...whole(130)],
-    body: () => [31, 8, 0, 95, -12, 500, wide], heel: () => [214, -8, -8, 205, -20, 280, 300], neck: () => [164, 46, 0, L.fretAt(6, 0), -10, 250, 110],
+    body: () => { const ys = hull.map(p => p[1]), a = Math.min(...ys), z = Math.max(...ys); return [31, 8, 0, (a + z) / 2, -12, z - a + 45, wide]; }, heel: () => [214, -8, -8, L.end + 40, -20, 280, 300], neck: () => [164, 46, 0, L.fretAt(6, 0), -10, 250, 110],
     arm: () => [-34, -4, -60, 20, -10, 420, 330], belly: () => [-146, 4, -70, 90, -30, 420, 300],
-    bridge: () => [26, 26, 0, (L.bridge.front - L.bridge.back) / 2, 6, L.bridge.front + L.bridge.back + 75, 150],
-    head: () => [-18, 8, 0, L.nut.Y + L.head.length / 2 - 8, -4, L.head.length + 60, 170],
-    jack: () => L.jack.type === 'top' ? [14, 24, L.jack.x, L.jack.Y, 2, 135, 135] : [74, -26, L.jack.x - 8, L.jack.Y, -21, 135, 135],
+    bridge: () => { const { front, back } = L.bridge, knobs = L.less ? 18 : 0; return [26, 26, 0, (front - back - knobs) / 2 - L.g.dy, 6, front + back + 75, 90 + L.n * 10]; },
+    head: () => { const { length } = L.head, Y = L.nut.Y + length / 2 - 8; return L.less ? [-18, 10, 0, Y, 2, length + 85, L.n * 7.2 + 60] : [-18, 8, 0, Y, -4, length + 60, 170]; },
+    jack: () => L.jack.type === 'top' ? [14, 24, L.jack.x, L.jack.Y, 2, 135, 135] : L.jack.type === 'back' ? [138, 14, L.jack.x - 6, L.jack.Y, -40, 125, 125] : [74, -26, L.jack.x - 8, L.jack.Y, -21, 135, 135],
     controls: () => { const q = [...L.knobs, L.switch], mid = k => q.reduce((t, p) => t + p[k], 0) / q.length; return [31, 12, mid('x'), mid('Y'), 0, 190, 170]; },
     board: () => [-14, 14, 0, L.fretAt(12, 0), 8, 260, 180], dots: () => [-66, 6, -L.nut.half, L.fretAt(12, 0), 4, 180, 100],
     pickups: () => { const [a, z] = [L.pickups[0].Y, L.pickups.at(-1).Y]; return [-14, 14, 0, (a + z) / 2, 2, a - z + 75, L.n * 10.3 + 75]; },
     radius: () => [-14, -62, 0, L.end + 4, 6, 75, 105],
-    truss: () => L.s.truss === 'wheel' ? [-22, -30, 0, L.end - 6, 2, 80, 95] : [-16, 24, 0, L.nut.Y + 16, 4, 95, 105],
+    truss: () => L.s.truss === 'wheel' ? [-22, -30, 0, L.end - 6, 2, 80, 95] : L.less ? [-26, 60, 0, L.nut.Y + L.head.length - 8, -2, 85, 95] : [-16, 24, 0, L.nut.Y + 16, 4, 95, 105],
     now: () => { const h = 2 * seen * slope; return [now.az * side, now.el, now.x * side, now.y, now.z, h, h * camera.aspect]; },   // the picture on screen
   };
   const pose = (name, aspect) => { const [az, el, x, y, z, h, w] = (VIEWS[name] || VIEWS.hero)(); return { az: az * side, el, x: x * side, y, z, far: Math.log(Math.max(h, w / aspect) / 2 / slope) }; };
@@ -218,7 +218,7 @@ export async function createViewer(canvas) {
   };
   // Keeps the pivot on the guitar and the guitar in the picture. Beyond the tip of a horn the limit slides over to the neck; close up, empty space next to the neck pulls back to the nearest part.
   const hold = () => {
-    const half = Math.exp(goal.far) * slope, x = goal.x * side, low = hull.reduce((m, p) => Math.abs(p[0] - x) < half ? Math.min(m, p[1]) : m, 0); goal.y = clamp(goal.y, low + half * .5, L.top - half * .5); goal.z = clamp(goal.z, -46, 18);
+    const half = Math.exp(goal.far) * slope, x = goal.x * side, low = hull.reduce((m, p) => Math.abs(p[0] - x) < half ? Math.min(m, p[1]) : m, L.less ? L.g.tail.Y - 18 : 0); goal.y = clamp(goal.y, low + half * .5, L.top - half * .5); goal.z = clamp(goal.z, -46, 18);
     const w = hull.reduce((m, p) => p[0] * x > 0 ? Math.max(m, Math.abs(p[0]) - 4 * Math.max(0, Math.abs(p[1] - goal.y) - 8)) : m, 40); goal.x = clamp(goal.x, -w, w);
     for (let n = 0; n < 3; n++) { const { x, y, z } = goal, f = (x, y, z) => gap(x * side, y, z, .65), g = f(x, y, z), far = (g - half * .6 * Math.min(1, camera.aspect)) * 10; if (far <= 0) break; goal.x -= (f(x + .1, y, z) - g) * far; goal.y -= (f(x, y + .1, z) - g) * far; goal.z -= (f(x, y, z + .1) - g) * far; }
   };

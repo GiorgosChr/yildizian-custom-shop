@@ -14,7 +14,7 @@ No third-party wood photographs are used.
 
 ## Names and logos
 
-The Yildizian logo belongs to Yildizian Guitars. The names and logos of Hipshot, Gotoh, Floyd Rose and EverTune belong to those companies and only show whose hardware is drawn. The outlines in `js/logos.js` were traced from pictures. This site is not connected with these makers.
+The Yildizian logo belongs to Yildizian Guitars. The names and logos of Hipshot, Gotoh, Floyd Rose and EverTune belong to those companies and only show whose hardware is drawn. The bodies called "-style" are drawn after guitars by Fender, Ibanez, Strandberg and Kiesel, who own those names. The outlines in `js/logos.js` were traced from pictures. This site is not connected with these makers.
 
 ## Software
 

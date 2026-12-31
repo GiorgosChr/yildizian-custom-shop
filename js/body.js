@@ -1,6 +1,6 @@
 // Body: a carved solid with lacquered top, back and sides, routed cavities and an f-hole.
 import * as THREE from 'three';
-import { BODY_T, FRAME } from './layout.js';
+import { BODY_T } from './layout.js';
 import { bodyMaterials, FINISH_KEYS } from './finish.js';
 import { cavity } from './materials.js';
 import { routes as hardware, deps as hardwareDeps } from './hardware.js';
@@ -16,7 +16,7 @@ const sink = () => {
   return { p, n, i, v: (x, y, z, a, b, c) => { const l = Math.hypot(a, b, c) || 1; p.push(x, y, z); n.push(a / l, b / l, c / l); return p.length / 3 - 1; },
     tri: (a, b, c, flip) => flip ? i.push(a, c, b) : i.push(a, b, c), quad(a, b, c, d, flip) { this.tri(a, b, c, flip); this.tri(a, c, d, flip); } };
 };
-const geometry = (S, uv = []) => {
+const geometry = (S, FRAME, uv = []) => {
   if (!uv.length) for (let k = 0; k < S.p.length; k += 3) { const [a, b] = S.out?.[k / 3] || [0, 0]; uv.push((S.p[k] + a - FRAME.x0) / FRAME.w, (S.p[k + 1] + b - FRAME.y0) / FRAME.h); }
   const g = new THREE.BufferGeometry().setIndex(S.i); for (const [name, a, n] of [['position', S.p, 3], ['normal', S.n, 3], ['uv', uv, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(a, n)); return g;
 };
@@ -149,13 +149,13 @@ const grow = (o, r) => o.map((p, i) => {      // offset outwards
 });
 
 export function bodyMesh(s, L, surf, holes) {
-  const { frame: F, rails, near } = surf, raw = sink(), wood = sink(), side = sink(), suv = [], shift = 0, hollow = s.shape === 'telecaster' && s.fhole !== 'none', grid = [];
+  const { frame: F, rails, near } = surf, raw = sink(), wood = sink(), side = sink(), suv = [], shift = L.more * 4.4625, hollow = /telecaster|salen/.test(s.shape) && s.fhole !== 'none', grid = [], { x0, y0, w, h } = L.FRAME;
   const cuts = [...holes, ...hollow ? [{ side: 'top', outline: fhole(shift), depth: SHELL, through: true }] : []].map(c => {
     const o = c.outline.map(p => [p[0], p[1]]); if (o.reduce((v, p, i) => v + o.at(i - 1)[0] * p[1] - p[0] * o.at(i - 1)[1], 0) < 0) o.reverse(); return { ...c, poly: grow(o, LIP), skin: c.through ? wood : c.depth > DEEP && !c.painted ? raw : null };
   });
-  for (let r = 0, y = L.bottom; y < L.bottom + 500; y += 4.4, r++) for (let x = -200 + r % 2 * 2.5; x < 200; x += 5) { const q = near(x, y); if (q.d > 3) grid.push({ x, y, q }); }
+  for (let r = 0, y = L.bottom; y < y0 + h; y += 4.4, r++) for (let x = x0 - 10 + r % 2 * 2.5; x < x0 + w + 10; x += 5) { const q = near(x, y); if (q.d > 3) grid.push({ x, y, q }); }
   const fine = side => {                         // rows of points along the facet edges take the place of the grid there
-    const p = surf.creases[side].flatMap(([x, y, u, v, k]) => { const n = Math.max(2, Math.ceil(k / 2.5)); return Array.from({ length: 2 * n + 1 }, (_, i) => (i / n - 1) * k * 1.1).map(d => ({ x: x + u * d, y: y + v * d, q: near(x + u * d, y + v * d) })); }).filter(p => p.q.d > 3), taken = new Set(), cell = (p, i = 0, j = 0) => `${Math.floor(p.x / 2.2) + i},${Math.floor(p.y / 2.2) + j}`;
+    const p = surf.creases[side].flatMap(([x, y, u, v, k, wall = 0]) => { const n = Math.max(2, Math.ceil(k / 2.5)); return [...Array.from({ length: 2 * n + 1 }, (_, i) => (i / n - 1) * k * 1.1), ...Array.from({ length: Math.ceil(wall / 1.6) }, (_, i) => k * 1.1 + 1.6 * (i + 1))].map(d => ({ x: x + u * d, y: y + v * d, q: near(x + u * d, y + v * d) })); }).filter(p => p.q.d > 3), taken = new Set(), cell = (p, i = 0, j = 0) => `${Math.floor(p.x / 2.2) + i},${Math.floor(p.y / 2.2) + j}`;
     for (const a of p) for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) taken.add(cell(a, i, j)); return [...p, ...grid.filter(a => !taken.has(cell(a)))];
   };
   const top = face(F, rails.top, surf.top, 1, cuts.filter(c => c.side !== 'back'), near, fine('top')), back = face(F, rails.back, surf.back, -1, cuts.filter(c => c.side === 'back'), near, fine('back'));
@@ -179,7 +179,7 @@ export function bodyMesh(s, L, surf, holes) {
     const floor = ring.map(p => wood.v(p[0], p[1], -25, 0, 0, 1)), lo = ring.map(([x, y, t]) => wood.v(x, y, -25, -Math.cos(t), -Math.sin(t), 0)), hi = ring.map(([x, y, t]) => wood.v(x, y, surf.top(x, y) - .5, -Math.cos(t), -Math.sin(t), 0));
     ring.forEach((_, i) => { const k = (i + 1) % n; if (i > 1) wood.tri(floor[0], floor[i - 1], floor[i]); wood.quad(lo[k], lo[i], hi[i], hi[k]); });
   }
-  return { top: geometry(top), back: geometry(back), side: geometry(side, suv), raw: geometry(raw), wood: geometry(wood) };
+  return { top: geometry(top, L.FRAME), back: geometry(back, L.FRAME), side: geometry(side, L.FRAME, suv), raw: geometry(raw, L.FRAME), wood: geometry(wood, L.FRAME) };
 }
 
 let last = {};                                 // the mesh survives changes of colour

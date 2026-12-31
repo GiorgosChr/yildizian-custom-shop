@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { metal, plastic, cavity, engraved } from './materials.js';
 import { slab, rect, circle, slot, lathe, knurled, tube, bend, spring, warp, rounded, place } from './parts.js';
 import { logo } from './logos.js';
-export const bridgeDeps = ['shape', 'edges', 'scale', 'radius', 'frets', 'hw', 'bridge', 'floyd', 'pu', 'puLay', 'relic'];
-const { PI, sin, cos, tan, asin, atan2, acos, sqrt, abs, min, max, hypot, round } = Math, UP = PI / 2, TAIL = { rx: UP };      // TAIL turns a part's +Z axis to -Y, and its +Y axis up
+export const bridgeDeps = ['shape', 'build', 'strings', 'edges', 'scale', 'radius', 'frets', 'hw', 'bridge', 'floyd', 'pu', 'puLay', 'relic'];
+const { PI, sin, cos, tan, asin, atan2, acos, sqrt, abs, min, max, hypot, round, sign } = Math, UP = PI / 2, TAIL = { rx: UP };      // TAIL turns a part's +Z axis to -Y, and its +Y axis up
 const lerp = (a, b, t) => a + (b - a) * t, steps = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n)), arc = (r, x, y, a, b, n = 10) => steps(a, b, n).map(t => [x + r * cos(t), y + r * sin(t)]);
 const mirrorX = p => [...p, ...p.map(([x, y, r]) => [-x, y, r]).reverse()];
 const rod = (r, len) => lathe([[0, 0], [r, 0], [r, len], [0, len]], 24);
@@ -47,11 +47,11 @@ const grooved = (g, y0, w, d) => warp(split(g, [[0, 1, 0, y0], ...[-1, -.7, -.35
 // Plate whose top edge falls off gently: high over a width of wide
 const cushion = (outline, t, wide, high, { holes = [], inner = .5 } = {}) => slab(outline, t * wide / high, { bevel: [.3, wide], corner: wide * 1.05, seg: 6, holes, inner: [0, inner] }).scale(1, 1, high / wide);
 
-const STAGGER = [2.9, 1.9, 1, 2.2, 1.2, .2];                               // how far each saddle sits behind the scale length for the intonation, from the low E up
+const STAGGER = [4.7, 3.8, 2.9, 1.9, 1, 2.2, 1.2, .2];                     // how far each saddle sits behind the scale length for the intonation, of eight strings from the lowest up
 function context(s, L, surf) {
-  const P = L.strings.map((t, i) => { const y = -STAGGER[i], [x, , z] = t.at(y); return { i, x, y, z, top: z - t.d / 2, d: t.d }; }), dark = s.hw === 'black', steel = metal('steel', 'polished'), black = metal('black', 'satin'), hip = /hipshot/.test(s.bridge);      // top: where the string rests on the saddle
+  const e = (L.n - 6) * 5.25, P = L.strings.map((t, i) => { const y = -STAGGER.at(i - L.n), [x, , z] = t.at(y); return { i, x, y, z, top: z - t.d / 2, d: t.d }; }), dark = s.hw === 'black', steel = metal('steel', 'polished'), black = metal('black', 'satin'), hip = /hipshot/.test(s.bridge);      // top: where the string rests on the saddle
   const body = metal(s.hw, s.hw === 'white' || dark && hip ? 'satin' : 'polished'), own = dark ? black : s.hw === 'gold' ? body : steel;      // Hipshot anodises its black parts, the others' are glossy
-  return { s, L, surf, P, dark, body, steel, black, own, spring: dark ? black : metal('nickel', 'satin'), raw: metal('steel', 'satin'), sign: (b, name, width, m, ink = engraved(s.hw)) => b.add(ink, logo(name, width), m) };      // own: screws in the colour of the bridge
+  return { s, L, surf, P, e, o: x => x + sign(x) * e, dark, body, steel, black, own, spring: dark ? black : metal('nickel', 'satin'), raw: metal('steel', 'satin'), sign: (b, name, width, m, ink = engraved(s.hw)) => b.add(ink, logo(name, width), m) };      // own: screws in the colour of the bridge. The drawings are for six strings: e is how much wider each half is with more, o(x) moves a place outwards by that
 }
 const unit = p => (x, y, z, o) => place(p.x + x, p.y + y, z, o), on = (m, x, y, z, o) => m.clone().multiply(place(x, y, z, o));
 
@@ -81,7 +81,7 @@ const scallops = (h, x, y, r, g) => { const a = acos((h - .52 - x) / r); return 
 // Countersunk screws at the points Q in a plate with its top at t: their holes, and the screws
 const bores = (Q, r) => Q.map(([x, y]) => circle(r + .1, x, y, 36)), sunk = (b, mat, Q, r, t) => { for (const [x, y] of Q) b.screw(mat, place(x, y, t - .06, { rz: x + y }), r, 'phillips', 'csk', t - .1); };
 // Dark holes for the strings in a plate, just above height z
-const eyes = (b, C, y, z, len = 0, r = 1.9) => { for (const p of C.P) b.add(cavity(), slab(slot(2 * r, p.x, y, p.x, y + max(.01, len)), .04, { bevel: 0 }), place(0, 0, z)); };
+const eyes = (b, C, y, z, len = 0, r = 1.9) => { for (const p of C.P) { const v = y.call ? y(p) : y; b.add(cavity(), slab(slot(2 * r, p.x, v, p.x, v + max(.01, len)), .04, { bevel: 0 }), place(0, 0, z)); } };
 
 // ---- tremolos ----
 // Stud in its bushing at (x, y). The edge of the plate, whose top is z, sits in its groove
@@ -104,19 +104,19 @@ const inBlock = z => p => [[p.x, BORE, -34], [p.x, -14.2, z]];
 const tipOf = hw => hw === 'black' ? '#141416' : hw === 'white' ? '#e9e7e1' : '#ece6d3';
 // Plate of the Gotoh tremolos: 83.5 x 40 x 2.6 mm with an ear for the arm, sharpened from below along the front f, its rear bent up. edge: outline of the front from right to left
 function gotohPlate(b, C, f, x0, z, edge = [], holes = []) {
-  const x1 = x0 + 73.5, x2 = x0 + 83.5, r = f - 40, t = 2.6;
+  const x1 = x0 + 73.5 + 2 * C.e, x2 = x1 + 10, r = f - 40, t = 2.6;
   b.add(C.body, warp(slab([[x0, r, .4], [x2, r, 2], [x2, f - 16.5, 4.9], [x1, f - 16.5, .5], [x1, f - 7], [x1, f, 5], ...edge, [x0, f, 5], [x0, f - 7]], t, { bevel: [.15, .5], corner: .55, holes, inner: [0, .4] }), (x, y, h) => [x, y, h < t / 2 && y > f - 7 ? h + (y - f + 7) / 7 * (t - .9) : h]), place(0, 0, z));
   b.add(C.body, slab([[x0, 0, .3], [x1, 0, .3], [x1, 8.5, 4.4], [x0, 8.5, 4.4]], t, { bevel: .5, corner: .55 }), place(0, r + t, z, TAIL)); b.add(C.body, cove(r + t, z + t, 1.3, x0 + .5, x1 - .5));
 }
 // 510TS-FE1: studs 56 mm apart, saddles 20 mm long, arm in a collar
 function gotoh510(b, C) {
-  const f = 12, lift = 3, z = lift + 2.6, notch = x => arc(3.2, x, f - 2.9, 0, -PI, 12);
-  gotohPlate(b, C, f, -36.75, lift, [[32.1, f, .5], ...notch(28), [23.9, f, .5], [-23.9, f, .5], [-23.9, f - 6, 3], [-32, f - 6, 3], [-32, f, .5]]);
-  for (const x of [-28, 28]) stud(b, C.body, C, x, f - 3.8, z);
+  const f = 12, lift = 3, z = lift + 2.6, { o } = C, notch = x => arc(3.2, x, f - 2.9, 0, -PI, 12), ax = o(38.8);
+  gotohPlate(b, C, f, o(-36.75), lift, [[o(32.1), f, .5], ...notch(o(28)), [o(23.9), f, .5], [o(-23.9), f, .5], [o(-23.9), f - 6, 3], [o(-32), f - 6, 3], [o(-32), f, .5]]);
+  for (const x of [-28, 28]) stud(b, C.body, C, o(x), f - 3.8, z);
   saddles(b, C, { len: 20, H: 6, front: 1.6, nose: 1.7, deep: .85, lip: scallops(5.15, 3.3, -.4, 1.95, .95), way: [[.95, -3.4, .4], [1.25, -4.1, .4], [1.25, -7.8, .3], [1.6, -8.4, .3], [1.6, -13.3]], set: [3.3, -.4], proud: -.25, foot: z, axis: z + 3.2, wall: [f - 37.4, 2.6] });
-  eyes(b, C, -13, z, 5); block(b, C, C.raw, -32, 32, lift + .3); C.sign(b, 'gotoh', 17, place(0, 6.3, z + .03));
-  b.add(C.body, lathe([[0, 0], [6.1, 0], [6.1, 3.1, .3], [5.6, 3.4, .2], [5.6, 3.7, .2], [6.1, 4, .3], [6.1, 6.5, 1.3], [3.7, 6.5, .4], [3.4, 6], [3.4, 5.3], [0, 5.3]], 52, .2), place(38.8, f - 29, z)); b.add(C.black, lathe([[3.5, 0], [3.5, 5.9], [2.8, 6.1], [2.8, 0]], 36, .1), place(38.8, f - 29, z));
-  arm(b, C, 38.8, f - 29, z, 2.75, [[0, 0, 22, 11], [26, 84, 30, 34], [27.5, 134, 32]], tipOf(C.s.hw));
+  eyes(b, C, -13, z, 5); block(b, C, C.raw, o(-32), o(32), lift + .3); C.sign(b, 'gotoh', 17, place(0, 6.3, z + .03));
+  b.add(C.body, lathe([[0, 0], [6.1, 0], [6.1, 3.1, .3], [5.6, 3.4, .2], [5.6, 3.7, .2], [6.1, 4, .3], [6.1, 6.5, 1.3], [3.7, 6.5, .4], [3.4, 6], [3.4, 5.3], [0, 5.3]], 52, .2), place(ax, f - 29, z)); b.add(C.black, lathe([[3.5, 0], [3.5, 5.9], [2.8, 6.1], [2.8, 0]], 36, .1), place(ax, f - 29, z));
+  arm(b, C, ax, f - 29, z, 2.75, [[0, 0, 22, 11], [26, 84, 30, 34], [27.5, 134, 32]], tipOf(C.s.hw));
   return inBlock(z - 2.4);
 }
 // GE101TS: six screws, saddles bent from 1.2 mm sheet
@@ -142,31 +142,32 @@ function tray(b, C, { outer, front, left = front, inner: [x0, x1, y0], floor, H,
 }
 // The saddles of both: round at the rear, 21 mm long, stainless on chrome and nickel
 const hipSaddles = (b, C, o) => saddles(b, C, { len: 20.8, H: 4.8, front: 2.6, nose: .5, rear: 5, deep: 1, lip: [[5.15, 2.6, .5], [.62, 2.6, .3], [.5, 1.6, .5]], way: [[.55, .4], [1.35, -3.9, .3], [1.7, -4.4, .3], [1.7, -14.7]], fall: .75, groove: [.62, .5], set: [3.05, -.1, 1.6], proud: .9, coil: 2.3, r: 3.1, screw: C.raw, wire: C.raw, ...o, mat: /chrome|nickel/.test(C.s.hw) ? C.raw : C.body });
-// Fixed bridge 41065: 72.8 x 38.1 mm, strings through the body
+// Fixed bridges 41065, 41070 and 41080 for six to eight strings: 72.8, 83.2 or 94.05 x 38.1 mm, strings through the body. Those for more strings have their holes in a slanted line and a screw more
 function hipshotHardtail(b, C) {
-  const f = 6.6, back = f - 38.1, floor = 5, Q = [-22.2, 0, 22.2].map(x => [x, back + 12.3]), side = [[34.95, f - 10.7, 5], [36.4, f - 19, 6], [36.4, back, 7.6]];
-  tray(b, C, { outer: mirrorX(side), front: f, inner: [-31.8, 31.8, back + 3], floor, H: 9.9, holes: [...C.P.map(p => circle(2, p.x, back + 18, 24)), ...bores(Q, 3.7)] }); eyes(b, C, back + 18, .1, 0, 2.1); sunk(b, C.steel, Q, 3.7, floor);
-  hipSaddles(b, C, { foot: floor, axis: 7.6, wall: [back + 3, 3] }); C.sign(b, 'hipshot', 9.8, place(-21, f - 2.2, floor + .03));      // between the two lowest strings
-  return through(b, C, back + 18, floor);
+  const { o, L } = C, f = 6.6, back = f - 38.1, floor = 5, w = [0, 5.25, 10.65][L.n - 6], q = x => x + sign(x) * w, Q = [[-22.2, 0, 22.2], [-27.5, -5.3, 5.3, 27.5], [-32.8, -10.9, 10.9, 32.8]][L.n - 6].map(x => [x, back + 12.3]), side = [[q(34.95), f - 10.7, 5], [q(36.4), f - 19, 6], [q(36.4), back, 7.6]];
+  const y = L.n === 6 ? () => back + 18 : p => back + 18.2 + .7 * p.i;
+  tray(b, C, { outer: mirrorX(side), front: f, inner: [q(-31.8), q(31.8), back + 3], floor, H: 9.9, holes: [...C.P.map(p => circle(2, p.x, y(p), 24)), ...bores(Q, 3.7)] }); eyes(b, C, y, .1, 0, 2.1); sunk(b, C.steel, Q, 3.7, floor);
+  hipSaddles(b, C, { foot: floor, axis: 7.6, wall: [back + 3, 3] }); C.sign(b, 'hipshot', 9.8, place(o(-21), f - 2.2, floor + .03));      // between the two lowest strings
+  return through(b, C, y, floor);
 }
-// US Contour tremolo 42100: 85.1 x 38.1 mm, studs 56 mm apart
+// US Contour tremolo 42100: 85.1 x 38.1 mm, studs 56 mm apart; a string more makes it 10.5 mm wider
 function contour(b, C) {
-  const f = 8.4, back = f - 38.1, lift = 2.8, floor = 3, z = lift + floor;
-  tray(b, C, { lift, floor, H: 7.75, soft: 1, front: 4.2, left: f, inner: [-32.2, 32.1, back + 2.2], outer: [[34.6, 1.8, 2], [39.4, -2.4, 5], [43.4, -5.4, 4], [47, -10.4, 5], [47.1, back, 7.2], [-37.8, back, 7.2], [-37.8, -10.3, 5], [-36.35, -3.2, 5]],
-    bottom: [[-33, back + 1.4, .3], [33, back + 1.4, .3], [33, 4.2, .4], [22.4, 4.2, 1.6], [22.4, f, .8], [-22.4, f, .8], [-22.4, 4.8, 1.6], [-33, 4.8, .4]] });
-  for (const x of [-28, 28]) stud(b, C.black, C, x, 8.7, z - .6, 3.7, 3.4, 'cap');
-  b.add(C.steel, rod(1.15, 10.6), place(-33.2, 5.3, lift + 1.6, { ry: UP })); for (const x of [26.3, 29.7]) b.add(C.steel, lathe([[0, 0], [1.1, 0], [1.1, 1.6], [0, 2.9]], 20, .05), place(x, 4, lift + 1.7, { rx: -UP }));      // steel inserts that turn on the studs: a bar on the bass side, two points on the other
-  C.sign(b, 'hipshot', 9.6, place(40.2, back + 7, lift + 7.78));
-  hipSaddles(b, C, { foot: z, axis: z + 2.9, wall: [back + 2.2, 2.2] }); eyes(b, C, -13.4, z, 3); block(b, C, C.black, -32.9, 42.5, lift + .3);
-  arm(b, C, 38.4, back + 15.4, lift + 7.6, 2.4, [[0, 0, 19, 8], [23, 82, 27, 40], [24.5, 128, 30]], '#141416', 27, 5.2);
+  const f = 8.4, back = f - 38.1, lift = 2.8, floor = 3, z = lift + floor, { o } = C, out = P => P.map(([x, ...q]) => [o(x), ...q]);
+  tray(b, C, { lift, floor, H: 7.75, soft: 1, front: 4.2, left: f, inner: [o(-32.2), o(32.1), back + 2.2], outer: out([[34.6, 1.8, 2], [39.4, -2.4, 5], [43.4, -5.4, 4], [47, -10.4, 5], [47.1, back, 7.2], [-37.8, back, 7.2], [-37.8, -10.3, 5], [-36.35, -3.2, 5]]),
+    bottom: out([[-33, back + 1.4, .3], [33, back + 1.4, .3], [33, 4.2, .4], [22.4, 4.2, 1.6], [22.4, f, .8], [-22.4, f, .8], [-22.4, 4.8, 1.6], [-33, 4.8, .4]]) });
+  for (const x of [-28, 28]) stud(b, C.black, C, o(x), 8.7, z - .6, 3.7, 3.4, 'cap');
+  b.add(C.steel, rod(1.15, 10.6), place(o(-33.2), 5.3, lift + 1.6, { ry: UP })); for (const x of [26.3, 29.7]) b.add(C.steel, lathe([[0, 0], [1.1, 0], [1.1, 1.6], [0, 2.9]], 20, .05), place(o(x), 4, lift + 1.7, { rx: -UP }));      // steel inserts that turn on the studs: a bar on the bass side, two points on the other
+  C.sign(b, 'hipshot', 9.6, place(o(40.2), back + 7, lift + 7.78));
+  hipSaddles(b, C, { foot: z, axis: z + 2.9, wall: [back + 2.2, 2.2] }); eyes(b, C, -13.4, z, 3); block(b, C, C.black, o(-32.9), o(42.5), lift + .3);
+  arm(b, C, o(38.4), back + 15.4, lift + 7.6, 2.4, [[0, 0, 19, 8], [23, 82, 27, 40], [24.5, 128, 30]], '#141416', 27, 5.2);
   return inBlock(z - 2.4);
 }
 
 // ---- hardtails and Tele bridges ----
 // Path of the strings from their ball end up through the body, and their ferrules on the back
 function through(b, C, y, z) {
-  for (const p of C.P) { const m = place(p.x, y, C.surf.back(p.x, y), { rx: PI }); b.add(C.body, lathe([[4.1, -1], [4.1, .12], [3.7, .3], [2, .3], [1.8, .1], [1.8, -1]], 36, .1), m); b.add(cavity(), lathe([[1.9, .05], [0, .05]], 24), m); }
-  return p => [[p.x, y, -C.L.BODY_T + 7], [p.x, y, z - 1.2]];
+  const at = p => y.call ? y(p) : y; for (const p of C.P) { const m = place(p.x, at(p), C.surf.back(p.x, at(p)), { rx: PI }); b.add(C.body, lathe([[4.1, -1], [4.1, .12], [3.7, .3], [2, .3], [1.8, .1], [1.8, -1]], 36, .1), m); b.add(cavity(), lathe([[1.9, .05], [0, .05]], 24), m); }
+  return p => [[p.x, at(p), -C.L.BODY_T + 7], [p.x, at(p), z - 1.2]];
 }
 // GTC101: 75 x 42 mm, five screws
 function gotohHardtail(b, C) {
@@ -205,13 +206,13 @@ function tele3(b, C) {
 }
 
 // ---- Floyd Rose Original ----
-// Plate 91.8 mm wide with studs 74.3 mm apart. Its rear rises, with a window for each clamping screw, to a shelf with the fine tuners
+// Plate 91.8 mm wide with studs 74.3 mm apart, 10.5 mm more for each further string. Its rear rises, with a window for each clamping screw, to a shelf with the fine tuners
 function floyd(b, C) {
-  const sunk = C.L.bridge.sunk || 0, f = 17.5, lift = 1.7 - sunk, t = 3.6, z = lift + t, shelf = 17.6, black = C.black, c = 37.15, x0 = -34.2, x1 = 33.2, under = shelf - t;
+  const sunk = C.L.bridge.sunk || 0, f = 17.5, lift = 1.7 - sunk, t = 3.6, z = lift + t, shelf = 17.6, black = C.black, { o } = C, c = o(37.15), x0 = o(-34.2), x1 = o(33.2), under = shelf - t;
   const cut = x => [[x + 5.2, f, .5], ...arc(3.1, x, f - 5.7, 0, -PI, 12), [x - 5.2, f, .5]];
-  b.add(C.body, slab([[x0, -22.6], [x1, -22.6], [x1, f - 37.2, .8], [47.7, f - 37.2, 5], [47.7, f, 1.6], ...cut(c), ...cut(-c), [-44.1, f, 1.6], [-44.1, f - 37.2, 5], [x0, f - 37.2, .8]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), place(0, 0, lift)); C.sign(b, 'floyd-rose', 24.5, place(-38.1, -5.6, z + .03, { rz: UP }));
+  b.add(C.body, slab([[x0, -22.6], [x1, -22.6], [x1, f - 37.2, .8], [o(47.7), f - 37.2, 5], [o(47.7), f, 1.6], ...cut(c), ...cut(-c), [o(-44.1), f, 1.6], [o(-44.1), f - 37.2, 5], [x0, f - 37.2, .8]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), place(0, 0, lift)); C.sign(b, 'floyd-rose', 24.5, place(o(-38.1), -5.6, z + .03, { rz: UP }));
   const bent = sheet([[-19, z - t / 2 - .03], [-21.4, z - t / 2 - .03, 2.5], [-32.55, under + 1.2]], t), edges = [x0, ...C.P.flatMap(p => [p.x - 2.35, p.x + 2.35]), x1];
-  for (let i = 0; i < 7; i++) b.add(C.body, profile(bent, edges[2 * i], edges[2 * i + 1], { bevel: .25, corner: .2 }));
+  for (let i = 0; i <= C.L.n; i++) b.add(C.body, profile(bent, edges[2 * i], edges[2 * i + 1], { bevel: .25, corner: .2 }));
   b.add(C.body, warp(split(slab([[x0, f - 59.2, 2.4], [x1, f - 59.2, 2.4], [x1, -28.9, .1], [x0, -28.9, .1]], t, { bevel: [.3, .6], corner: .65, seg: 4 }), [[0, 1, 0, -28.9 - t / 1.05]]), (x, y, h) => [x, y, min(h, max(0, (-28.9 - y) * 1.05))]), place(0, 0, under));      // its front goes on in the slope of the ramp
   for (const x of [-c, c]) stud(b, C.body, C, x, f - 5.7, z, 4.4, 3.2, 'cap', sunk && -RECESS);
   const w = 5.12, T = .7, base = -6.1, knob = knurled(5.1, 2.7, { type: 'straight', pitch: 1, depth: .35, ends: .5 });      // heights from the string's rest on
@@ -223,23 +224,23 @@ function floyd(b, C) {
     b.add(C.body, slab(mirrorX(foot), p.top + base - z, { bevel: [0, .4], corner: .45 }), place(p.x, p.y, z)); b.screw(black, at(0, 8.5, base + 3.6, { rz: p.x }), 2.7, 'hex', 'cap'); b.add(black, rod(1.5, 3), at(0, 8.5, base - 2.2));
     for (const g of [...ears, bar]) b.add(C.body, g, M); b.add(C.body, jaw, at(0, 0, T, { rx: -.03 })); b.add(C.body, rest, M);
     b.add(black, slab(rect(4.1, 3.9, .5, 0, -9.5), 5, { bevel: [0, .35] }), at(0, 0, -6)); b.add(cavity(), slab(rect(5, 6.6, .1, 0, -10.3), .1, { bevel: 0 }), at(0, 0, -5.9));      // clamping insert
-    if (p.i % 5 === 0) b.add(C.steel, lathe([[0, 0], [1.8, 0], [1.8, .3], [0, .3]], 32, .15), place(p.x + (p.i ? w : -w), p.y - .6, z + 4.4, { ry: p.i ? UP : -UP }));
+    if (p.i % (C.L.n - 1) === 0) b.add(C.steel, lathe([[0, 0], [1.8, 0], [1.8, .3], [0, .3]], 32, .15), place(p.x + (p.i ? w : -w), p.y - .6, z + 4.4, { ry: p.i ? UP : -UP }));
     b.add(black, thread(2.1, 10.4, .8), on(S, 0, 0, -1)); b.add(black, lathe([[2.05, 9], [2.05, 11], [1.8, 12.2, .6], [1.8, 29.6], [3.1, 29.6, .3], [3.1, 30.6, .2], [3.4, 31, .3], [3.4, 34]], 36), S); b.screw(black, on(S, 0, 0, 35.4, { rz: p.x }), 3.4, 'hex', 'cap');      // clamping screw through the plate
     const K = h => place(p.x, f - 55, shelf + h); b.add(black, thread(2.8, 2.6, .7), K(-.6)); b.add(black, rod(2.3, 1.4), K(1.9)); b.add(black, knob, K(3)); b.add(black, rod(2.2, 3), K(-t - 2.4));
   }
-  b.add(C.raw, profile([[-21, lift, .2], [-1.5, lift, .2], [-1.5, lift - 1.4, .2], [-21, lift - 1.4, .2]], -28.5, 31.3, { bevel: .2 })); block(b, C, C.raw, -23.2, 26.8, lift, -20, false);
-  const y = f - 25.2; b.add(C.body, lathe([[0, 0], [5.7, 0], [5.7, 1.5], [0, 1.5]], 44), place(39.1, y, z)); b.add(C.body, knurled(6.1, 7.3, { type: 'straight', pitch: 1.1, depth: .35, ends: .7 }), place(39.1, y, z + 1.4)); b.add(C.body, lathe([[4.7, 0], [4.7, .5], [3.6, .7], [3.6, 0]], 40), place(39.1, y, z + 8.7));
-  arm(b, C, 39.1, y, z + 6, 3, [[0, 0, 19, 8.5], [27, 72, 25, 24], [28, 134, 39]]);
+  b.add(C.raw, profile([[-21, lift, .2], [-1.5, lift, .2], [-1.5, lift - 1.4, .2], [-21, lift - 1.4, .2]], o(-28.5), o(31.3), { bevel: .2 })); block(b, C, C.raw, o(-23.2), o(26.8), lift, -20, false);
+  const y = f - 25.2, ax = o(39.1); b.add(C.body, lathe([[0, 0], [5.7, 0], [5.7, 1.5], [0, 1.5]], 44), place(ax, y, z)); b.add(C.body, knurled(6.1, 7.3, { type: 'straight', pitch: 1.1, depth: .35, ends: .7 }), place(ax, y, z + 1.4)); b.add(C.body, lathe([[4.7, 0], [4.7, .5], [3.6, .7], [3.6, 0]], 40), place(ax, y, z + 8.7));
+  arm(b, C, ax, y, z + 6, 3, [[0, 0, 19, 8.5], [27, 72, 25, 24], [28, 134, 39]]);
   return p => [[p.x, p.y - 8.6, p.top - 5.6], [p.x, p.y - 7.2, p.top - 4.2]];
 }
 
-// ---- EverTune, model F: a frame round six modules, and the lid over their springs ----
+// ---- EverTune, model F: a frame round six modules, and the lid over their springs. F7 and F8 are the same but 10.4 and 20.8 mm wider ----
 function evertune(b, C) {
-  const f = 10.3, mid = -27.6, X = 40.6, H = 13.2, nickel = C.s.hw === 'white' ? metal('nickel', 'polished') : C.body, black = C.black;
-  b.add(C.body, slab([[X, mid - 2, .3], [X, f, 4.6], [-X, f, 4.6], [-X, mid - 2, .3], [-31.6, mid - 2, .3], [-31.6, 4.6, 2], [31.6, 4.6, 2], [31.6, mid - 2, .3]], 6.6, { bevel: [.1, 1.5], corner: 1.6, seg: 5 }));
+  const f = 10.3, mid = -27.6, { o, e } = C, X = o(40.6), x = o(31.6), H = 13.2, nickel = C.s.hw === 'white' ? metal('nickel', 'polished') : C.body, black = C.black;
+  b.add(C.body, slab([[X, mid - 2, .3], [X, f, 4.6], [-X, f, 4.6], [-X, mid - 2, .3], [-x, mid - 2, .3], [-x, 4.6, 2], [x, 4.6, 2], [x, mid - 2, .3]], 6.6, { bevel: [.1, 1.5], corner: 1.6, seg: 5 }));
   // The lid: rounded off at the sides, its rear slopes down over a rounded crest z = ky + m
   const crest = rounded([[mid, H], [-52.4, H, 2.4], [-58.2, .2]], .3, false), slopes = crest.slice(1).map((q, i) => { const p = crest[i], k = (q.y - p.y) / (q.x - p.x); return [k, p.y - k * p.x]; });
-  const lid = slab(mirrorX([[X, 0, .2], ...steps(0, UP, 9).map(a => [35 + 5.6 * cos(a), 6.4 + 6.8 * sin(a)])]), mid + 58.2, { bevel: [.5, 0], corner: .5 }).rotateX(UP).translate(0, mid, 0);
+  const lid = slab(mirrorX([[X, 0, .2], ...steps(0, UP, 9).map(a => [35 + e + 5.6 * cos(a), 6.4 + 6.8 * sin(a)])]), mid + 58.2, { bevel: [.5, 0], corner: .5 }).rotateX(UP).translate(0, mid, 0);
   b.add(C.body, warp(split(lid, slopes.map(([k, m]) => [0, -k, 1, m])), (x, y, z) => [x, y, min(z, ...slopes.map(([k, m]) => k * y + m))])); C.sign(b, 'evertune', 49, place(.3, -42.6, H + .03), C.dark ? C.black : undefined);      // on black a relief in the same colour
   // saddle: a rim round a channel with the string hole, a sloping block and the height screw. Its front stands higher
   const way = [[2.2, -2.5, .5], [1.7, -3.7, .5], [1.7, -16.5, .6]], shell = nosed(slab(mirrorX([[4.15, -18.4, 2.4], [4, 1.6, 1.4]]), 7, { bevel: [.3, .7], corner: .75, seg: 4, holes: [mirrorX(way)], inner: [0, .8] }).translate(0, 0, -7), 1.6, 1.7);
@@ -266,9 +267,9 @@ export function addBridge(b, s, L, surf) {
 }
 // Holes in the top: room for the tremolo block and the foot of the arm, for the pickup in a Tele plate, for the EverTune's modules. The plates cover their edges
 // Recess of a routed Floyd Rose: its plate, screws and fine tuners with room around them, one step wider in front, after routing templates
-const RECESS = 7.9, recess = ({ front, back, half: [l, r] }) => rounded([[-35.9, -back, 3.2], [36.3, -back, 3.2], [36.3, -20.9, .5], [r, -20.9, 4.7], [r, front, 3.2], [-l, front, 3.2], [-l, -20.9, 4.7], [-35.9, -20.9, .5]], .3).map(q => [q.x, q.y]);
+const RECESS = 7.9, recess = ({ front, back, half: [l, r] }, e) => rounded([[-35.9 - e, -back, 3.2], [36.3 + e, -back, 3.2], [36.3 + e, -20.9, .5], [r, -20.9, 4.7], [r, front, 3.2], [-l, front, 3.2], [-l, -20.9, 4.7], [-35.9 - e, -20.9, .5]], .3).map(q => [q.x, q.y]);
 const ROOM = { 'gotoh-510-tremolo': [-34, 45.5, -25, -5.6], 'gotoh-vintage-tremolo': [-35, 43.5, -25, -5.6], 'hipshot-contour-tremolo': [-34.5, 44, -25, -6.4], 'floyd-rose-original': [-30, 46, -21, -1], evertune: [-33.5, 33.5, -54, 6.4] };
 export function bridgeRoutes(s, L) {
-  const r = ROOM[s.bridge], hole = (outline, depth, x) => ({ side: 'top', name: 'bridge', outline, depth, ...x });
-  return [...L.bridge.tele ? [hole(teleHole(L, 1.6), 18)] : [], ...L.bridge.sunk ? [hole(recess(L.bridge), RECESS, { painted: true })] : [], ...r ? [hole(rect(r[1] - r[0], r[3] - r[2], 2.5, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2), 30)] : []];
+  const r = ROOM[s.bridge], e = (L.n - 6) * 5.25, hole = (outline, depth, x) => ({ side: 'top', name: 'bridge', outline, depth, ...x });
+  return [...L.bridge.tele ? [hole(teleHole(L, 1.6), 18)] : [], ...L.bridge.sunk ? [hole(recess(L.bridge, e), RECESS, { painted: true })] : [], ...r ? [hole(rect(r[1] - r[0] + 2 * e, r[3] - r[2], 2.5, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2), 30)] : []];
 }
