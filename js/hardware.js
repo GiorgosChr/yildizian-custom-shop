@@ -7,10 +7,11 @@ import { woodMaterial } from './woods.js';
 import { bodyMaterials } from './finish.js';
 import { metal, plastic, cavity, engraved } from './materials.js';
 import { logo } from './logos.js';
+import { curve } from './head.js';
 import { slab, rect, circle, slot, box, lathe, knurled, tube, bend, spring, warp, place, batch, rounded, remap, loft, headMatrix } from './parts.js';
 import { addBridge, bridgeRoutes, bridgeDeps } from './bridges.js';
 import { addHeadless, headlessRoutes } from './less.js';
-export const deps = [...new Set([...bridgeDeps, 'scaleType', 'multi', 'tip', 'hpiece', 'scale', 'radius', 'frets', 'nut', 'head', 'reverse', 'joint', 'guard', 'truss', 'hw', 'bridge', 'tuners', 'tremCover', 'tipCol', 'relic'])];      // the matched cover needs no finish keys: bodyMaterials changes in place
+export const deps = [...new Set([...bridgeDeps, 'scaleType', 'multi', 'tip', 'hpiece', 'scale', 'radius', 'frets', 'fretless', 'nut', 'head', 'reverse', 'joint', 'guard', 'truss', 'hw', 'bridge', 'tuners', 'tremCover', 'tipCol', 'relic'])];      // the matched cover needs no finish keys: bodyMaterials changes in place
 const { PI, sin, cos, atan2, asin, sqrt, abs, min, max, hypot, ceil, sign } = Math, UP = PI / 2, TAIL = { rx: UP }, NOSE = { rx: -UP }, OUT = { ry: UP }, BACK = { rx: PI };   // turn a part's +Z axis to -Y, +Y, +X or -Z
 const lerp = (a, b, t) => a + (b - a) * t, steps = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n)), ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const rod = (r, len) => lathe([[0, 0], [r, 0], [r, len], [0, len]], 24), oval = (a, b, n = 40, e = 2.35) => steps(0, 2 * PI, n).slice(1).map(t => [a * sign(cos(t)) * abs(cos(t)) ** (2 / e), b * sign(sin(t)) * abs(sin(t)) ** (2 / e)]);
@@ -100,11 +101,27 @@ function gripLock(b, C, at, { B, prev, mark, ...P }) {      // open gear: base p
   b.add(C.body, lathe([[0, 0], [3.75, 0], [3.25, 6.4], [0, 6.4]], 40, .3), at(7.2, v, w, OUT)); b.add(C.body, lathe([[0, 0], [3.45, 0], [3.45, 1.6], [0, 1.6]], 40, .25), at(13.6, v, w, OUT)); ringOf(b, C, at, v, w, 15.2, 3.35, .8);
   b.add(C.body, pillow(both([[0, 3.8, .4], [1.8, 4.3, 3], [3.7, 5.1, 3], [5.6, 6.25, 3], [7.5, 7.65, 3], [9.2, 8.9, 3], [10.4, 9.7, .5], [15.8, 9.7, .6], [16.35, 6], [16.6, 3], [16.7, 0]]), () => 3.2, .7, [11, 0]), at(16, v, w)); b.screw(C.body, at(32.72, v, w, OUT), 2.4, 'phillips', 'csk', .02);
 }
+// Hipshot Ultralite for basses: cast housing with an open gear, the post slotted for the string. Two shapes of key: a flat clover leaf let into the shaft, or a cast Y. lean: each key has stopped at another angle, as after tuning
+const CLOVER = [[0, 2.8], [2.2, 3.4], [5.4, 4.4], [8.2, 6], [10.4, 8.5], [12, 11.7], [14.2, 15.5], [18, 18.6], [22.1, 19.9], [26.5, 18.9], [30, 16.1], [31.9, 12.6], [32.5, 9.1], [35, 8.2], [37.2, 5.7], [38.5, 2.8], [38.8, 0]], WYE = [[0, 3.2, .3], [3.2, 3.35, 9], [6.4, 4.5, 9], [9.6, 6.7, 9], [12.8, 10.3, 9], [15.1, 13.8, 9], [17.2, 16.1, 4], [20.2, 16.7, 6], [23.4, 15.5, 5], [25.3, 12.8, 4], [25.6, 8, 4], [25.6, 0]];
+function ultralite(clover) { return (b, C, at, { B, h, hi, turn, mark }) => {
+  const lean = { rx: .5 * Math.sin(turn * 20) }, v = 11.25, w = B - 4.7, cast = metal(C.s.hw, 'satin'), half = 9.15, arch = steps(-half + .9, half - .9, 14).map(u => [-u, 17 + 2.17 * (1 - (u / half) ** 2)]), g = 1.55, R = 4.74;
+  hexBushing(b, C, at, 9.4, 1, 8.3, 2.3); b.add(C.body, lathe([[R, 0], [R, hi], [0, hi]], 56, .1), at(0, 0, 0)); b.add(cavity(), rod(2, .03), at(0, 0, hi));
+  const prong = y => { const r = R - .7 * max(0, 1 - y / .7) ** 2, k = g + .5 * ss(h - hi - 2.6, h - hi - .6, y) * (1 - ss(h - hi - .8, h - hi, y)), a = asin(k / r); return [...steps(a, PI - a, 20).map(q => [r * cos(q), r * sin(q), cos(q), sin(q)]), [-r * cos(a), k, 0, -1], [r * cos(a), k, 0, -1]]; };      // y: down from the top
+  for (const q of [0, PI]) b.add(C.body, loft([0, .1, .25, .45, .7, 1.5, 3, h - hi - 2.6, h - hi - 1.6, h - hi - .8, h - hi + .05], prong), at(0, 0, h, { rx: -UP, rz: turn + q }));
+  b.add(cast, slab([[half, -1.2, 5], [half, 17, .8], ...arch, [-half, 17, .8], [-half, -1.2, 5], [0, -17.9, 3.1]], 2.6, { bevel: [.6, 0], corner: .65 }), at(0, 0, B - 2.6)); b.screw(C.body, at(0, -12.07, B - 3.5, BACK), 2.1, 'phillips', 'button', .8);
+  b.add(cast, slab([[half, 4.2, .9], [half, 17, 1.6], ...arch, [-half, 17, 1.6], [-half, 4.2, .9], ...steps(-6.6, 6.6, 8).map(u => [u, 4.4 + 2 * (1 - (u / 6.6) ** 2)])], 9.37, { bevel: [1.5, 0], corner: 1.55, seg: 5 }), at(0, 0, B - 9.37)); mark('hipshot', 11.6, .4, 12.2, B - 9.37);
+  b.add(C.body, warp(knurled(7.3, 4.7, { type: 'straight', pitch: 2.3, depth: 1.5, ends: .35 }), (x, y, z) => { const a = z * .055; return [x * cos(a) - y * sin(a), x * sin(a) + y * cos(a), z]; }), at(0, 0, B - 2.7, BACK)); b.add(cast, lathe([[0, 0], [5.7, 0], [5.4, .35], [0, .35]], 48), at(0, 0, B - 7.35, BACK)); b.screw(C.body, at(0, 0, B - 9.5, BACK), 3.9, 'phillips', 'button', 1.7);
+  b.add(cavity(), rod(4.3, .04), at(-half, v, w, { ry: -UP })); b.add(plastic('#8f9294', { gloss: .4 }), lathe([[0, 0], [3.6, 0], [3.6, .5], [0, .5]], 36), at(-half, v, w, { ry: -UP })); b.screw(C.body, at(-half - 1.9, v, w, { ry: -UP }), 2.7, 'hex', 'button', 1.2);
+  b.add(cast, lathe([[0, 0], [5, 0], [4.1, .7, 1], [3.6, 1.8, 2], [3.4, 3], [0, 3]], 40, .15), at(half, v, w, OUT));
+  if (clover) { b.add(C.body, lathe([[0, 0], [3.15, 0], [3.15, 12.7], [2.7, 14.6, 1.6], [1.6, 15.6, 1], [0, 15.8]], 36, .2), at(half, v, w, OUT)); b.add(C.body, slab(both(curve(CLOVER)), 1.5, { bevel: .4, corner: .5 }).translate(0, 0, -.75), at(half + 9.8, v, w, lean)); }
+  else { b.add(C.body, rod(3.15, 13), at(half, v, w, OUT)); b.add(cast, pillow(both(WYE), (x, y) => 1.55 + 1.6 * (1 - ss(0, 10, x)) + 1.1 * ss(13, 24, x), .9, [16.5, 0]), at(half + 12.2, v, w, lean)); }
+}; }
 // r: radius of the post where the string winds, room: lower and upper end of that groove for a post of height h, h: tops of the posts over the face, from the nearest to the farthest
 const TUNERS = {
   // the lists are for six strings: with more, the heights in between repeat
   'gotoh-sg381-locking': { draw: sg381, r: 2.4, room: h => [h - 4.55, h - 1.95], h: [8.9, 8.9, 8.9, 7.8, 7.8, 7.8], turns: 2.1 },
   'gotoh-sd91-vintage': { draw: sd91, r: 2.35, room: h => [1.7, h - 3], h: [8.6, 8.6, 8.6, 7.4, 7.4, 7.4], turns: 2.7, split: 1 },
+  ...Object.fromEntries(['clover', 'y'].map((k, i) => [`hipshot-ultralite-${k}-keys`, { draw: ultralite(!i), r: 4.74, room: h => [3.9, h - 7.4], h: Array(6).fill(17.4), turns: 2.2, split: 1 }])),
   'hipshot-grip-lock-locking': { draw: gripLock, r: 2.45, room: h => [h - 5.4, h - 2.6], h: [10.8, 10.8, 9.8, 9.8, 8.9, 8.9], turns: 2.1 },
 };
 const LOCK = { len: 16, fall: .17 }, BAR = { Y: 25.7, low: 7 }, TREE = { Y: H => H.key === 'y1' ? 52 : 76.3, z: 5.2 };      // locking nut: length, slope of its string grooves; retainer bar and string tree: mm behind the nut, height of the strings under them
@@ -124,7 +141,7 @@ function headstock(b, C) {
     const mark = (name, width, u, v, w, hw = s.hw, rz = 0) => b.add(engraved(hw), logo(name, width), flat.clone().multiply(place(q.side * u, v, w - .03, { ry: PI })).multiply(place(0, 0, 0, { rz })));      // not mirrored with the tuner
     T.draw(b, /gotoh/.test(s.tuners) ? { ...C, body: C.bright } : C, (x, y, z, o) => m.clone().multiply(place(x, y, z, o)), { B: -H.thickness, ...P, mark, turn: atan2(sin(a - q.axis), q.side * cos(a - q.axis)) });
   }
-  const held = lock && H.tilt ? barOver(b, C, M, ways) : H.tilt || !T.split && H.key !== 'y1' ? {} : treeOver(b, C, M, ways.filter(w => w.k > L.n - 3));
+  const held = H.key === 'y4' ? roundTree(b, C, M, ways.filter(w => w.k > L.n - 3)) : lock && H.tilt ? barOver(b, C, M, ways) : H.tilt || !T.split ? {} : treeOver(b, C, M, ways.filter(w => w.k > L.n - 3));
   return t => { const w = ways[t.i]; return [t.nut, w.over, ...(held[t.i] ? [held[t.i]] : []).concat(w.wraps, w.end).map(p => turn(M, p))]; };
 }
 // String retainer bar behind a locking nut on an angled head
@@ -133,13 +150,19 @@ function barOver(b, C, M, ways) {
   const e = (C.L.n - 6) * 3.6; b.add(C.body, slab(rect(47 + 2 * e, 5.2, .5), 4.6, { bevel: [.5, 1], corner: .5, seg: 5 }), at(0, 0, 0)); for (const x of [-14.4 - e, 14.4 + e]) { b.add(C.steel, rod(1.5, BAR.low + 1), at(x, 0, -BAR.low - .5)); b.add(cavity(), rod(2.1, .03), at(x, 0, 4.58)); b.screw(C.body, at(x, 0, 4.68), 1.85, 'phillips', 'csk'); }
   return Object.fromEntries(ways.map(({ t, xAt }) => [t.i, [xAt(Y - 2.4), Y - 2.4, z - t.d / 2 - .02]]));      // the strings bend at its front edge
 }
-// String tree over the two strings with the farthest posts, only for vintage tuners and on the owner's curved head: locking tuners have staggered posts, which make it unnecessary: a strip screwed down on a spacer, its ends bent into an arch over each string
+// String tree over the two strings with the farthest posts, only for vintage tuners: locking ones have staggered posts, which make it unnecessary: a strip screwed down on a spacer, its ends bent into an arch over each string
 function treeOver(b, C, M, pair) {
   const Y = C.L.nut.Y + TREE.Y(C.L.head), [x0, x1] = pair.map(w => w.xAt(Y)), x = (x0 + x1) / 2, o = abs(x1 - x0) / 2, z = C.L.head.faceZ, foot = 2.9, T = .4, D = 5.4, top = TREE.z + T, R = max(.95, ...pair.map(w => w.t.d / 2 + T + .15)), put = (y, h, m) => M.clone().multiply(place(x, Y + y, z + h, m));
   const half = [[o - R, foot + T, .6], [o - R, top, .98 * R], [o + R, top, .98 * R], [o + R, top - R - .45]], P = rounded([...half.map(([u, h, r]) => [-u, h, r]).reverse(), ...half], .2, false), off = k => P.map(q => [q.x + k * q.nx, q.y + k * q.ny]);
   b.add(C.body, slab([...off(T), ...off(-T).reverse()], D, { bevel: .2, corner: .15 }), put(D / 2, 0, TAIL));
   b.add(C.body, lathe([[0, 0], [2.6, 0], [2.1, .5], [2.1, foot], [0, foot]], 28), put(0, 0)); b.screw(C.body, put(0, foot + 2 * T + 1), 2.1, 'phillips', 'button', .95);
   return Object.fromEntries(pair.map(({ t, xAt }) => [t.i, [xAt(Y - 2.5), Y - 2.5, z + TREE.z - t.d / 2 - .02]]));      // bent at the edge towards the nut
+}
+// Round string retainer of the owner's basses: the two highest strings run under its rim, on both sides of the screw
+function roundTree(b, C, M, pair) {
+  const Y = C.L.nut.Y + 72.7, x = (pair[0].xAt(Y) + pair[1].xAt(Y)) / 2, z = C.L.head.faceZ, low = 5.2, put = h => M.clone().multiply(place(x, Y, z + h));
+  b.add(C.body, lathe([[0, 0], [3.3, 0], [3.3, low], [9, low, .4], [9, low + .9, .4], [7.3, low + 1.7, 1], [5.5, low + 3, 1], [4.7, low + 3.1, .4], [4.2, low + 2.4, .3], [3.6, low + 1.4], [0, low + 1.4]], 64, .15), put(0)); b.screw(C.body, put(low + 2.5), 2.5, 'phillips', 'button', 1);
+  return Object.fromEntries(pair.map(({ t, xAt }) => [t.i, [xAt(Y - 5), Y - 5, z + low - t.d / 2 - .03]]));
 }
 // Floyd Rose locking nut, R2: base on its shelf with a channel for each string, clamps for two strings with a counterbored hex screw each, all following the fretboard radius. For seven strings the middle one holds three and has two screws
 function lockingNut(b, C) {

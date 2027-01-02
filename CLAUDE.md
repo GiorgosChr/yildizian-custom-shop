@@ -1,6 +1,6 @@
 # Yildizian Custom Shop
 
-A website that shows a custom guitar in 3D: Stratocaster-style, Telecaster-style and RG-style bodies with hardware by Hipshot, Gotoh, Floyd Rose and EverTune. Live at https://giorgoschr.github.io/yildizian-custom-shop/.
+A website that shows a custom guitar or bass in 3D: Yildizian's own bodies and Stratocaster-, Telecaster-, RG-, Boden-, Sälen- and Kyber-style ones, with a headstock or headless, with hardware by Hipshot, Gotoh, Floyd Rose and EverTune. Live at https://giorgoschr.github.io/yildizian-custom-shop/.
 
 It was copied in December 2026 from the owner's [headless guitar builder](https://github.com/GiorgosChr/headless-guitar-builder) and keeps its page, camera, woods, finishes and tools. What both still share is listed under "The sister site".
 
@@ -10,9 +10,9 @@ GitHub Pages serves the root of `main`, so **a push to `main` publishes the site
 
 | Command | What it does |
 | --- | --- |
-| `node test.mjs` | Links, scale lengths, string heights, tuner places, the logo's place, contours, pickguards and overlapping parts in about 540 builds. 5 seconds, needs Node 22.15 or newer. Run it after every change. |
+| `node test.mjs` | Links, the search, scale lengths, string heights, tuner places, the logo's place, contours, pickguards and overlapping parts in about 2,200 builds. 10 seconds, needs Node 22.15 or newer. Run it after every change. |
 | `node .claude/skills/look/shot.mjs '[{"view":"front"},{"s":"+top=flamed-maple","view":"body"}]'` | Pictures of any build from any side on one sheet. Look at them after every visible change. |
-| `node .claude/skills/look/sweep.mjs top finish` | Builds every option of these groups. Without names all of them, on all three bodies (about three minutes). |
+| `node .claude/skills/look/sweep.mjs top finish` | Builds every option of these groups. Without names all of them, on every body that has them (about three minutes, six copies of the model at once; `N=3` in front is gentler). |
 | `node .claude/skills/look/page-test.mjs` | Uses the page like a visitor: links, dragging, touch, export. |
 | `python3 -m http.server` | Opens the site locally. Modules don't load from `file://`. |
 
@@ -30,18 +30,23 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 - Extra custom-shop features: suggest them first, then add only what the owner picks.
 
 **The guitar**
-- Three bodies for now, named "Stratocaster-style", "Telecaster-style" and "RG-style". Always say "-style": they are not made by Fender or Ibanez.
-- Picking a body also sets the parts that belong to it (`MODELS` in data.js: headstock, bridge, tuners, pickups, knobs, jack, pickguard, neck joint). Woods and finish stay. Every part can then be changed on its own.
-- Every headstock also comes reversed.
+- Six bodies after other makers' guitars, always named "-style": Stratocaster, Telecaster, RG, Boden, Sälen, Kyber. And five of Yildizian's own, three guitars and two basses, `y1` to `y5` in the code. The owner doesn't want those named: their tiles show only the outline, and only screen readers hear "Shape 1". They come from guitars Yildizian and G&K built themselves, never from repairs.
+- Picking a body also sets the parts that belong to it (`MODELS` in data.js: headstock, strings, bridge, tuners, pickups, knobs, jack, pickguard, neck joint, contours). Woods and finish stay. Every part can then be changed on its own.
+- Boden, Sälen and Kyber come headless or with a headstock (`build`). Headless ones also come as multiscale. Strat and Tele have 6 strings, the others up to 8, headless up to 9.
+- On a headless guitar the knobs of the tuners hang behind the wood, never over it: the tail follows the bridge, straight on a fixed scale and slanted on a multiscale.
+- Basses: only Yildizian's own two bodies, one of them headless, and only Hipshot hardware. 4 to 6 strings, 34" or 35", 20, 22 or 24 frets, or fretless with or without lines.
+- Headstocks: Strat-, Tele-, RG- and Kyber-style, and Yildizian's own curved, angular and pointed ones and the one of their bass. Every one also comes reversed.
+- Small heads carry only the "Y" of the logo. On the Kyber-style ones it stands upright when the guitar is played.
 - Fretboard radius can be chosen, also compound (rounder at the nut).
-- Six strings, 22 or 24 frets, always steel. Scale 25.5", 26.5" or 27", or baritone: 28", 28 5/8" or 29.75". A baritone gets 24 frets and thicker strings; the bridge stays where it is and the neck gets longer.
+- Guitars have 22 or 24 frets, always steel. Scale 25.5", 26.5" or 27", or baritone: 28", 28 5/8" or 29.75". A baritone gets 24 frets and thicker strings; the bridge stays where it is and the neck gets longer.
 - Body contours have sliders in mm: forearm, belly and the width of the edges. No contour on the horn. Each body starts with the contours it usually has.
 - The body blank is 1, 2 or 3 pieces.
 - Woods are only these. Body: alder, basswood, swamp ash, ash, mahogany, poplar. Tops: flamed, quilted, spalted, flamed spalted and plain maple, poplar burl. Necks: maple with the pinstriped walnut stripe, maple, walnut, mahogany, roasted maple, the 5 and 7-piece mixes of maple, walnut and mahogany, and maple with pinstriped dark strips as on one of Yildizian's own guitars. Fretboards: ebony (also with less colour variation), royal and pale moon ebony, rosewood, and maple, birdseye and flamed maple, each also roasted.
 - The headstock's face is the neck wood, the fretboard wood, the body's top or any of the top woods.
-- The truss rod is reached at the headstock or at a spoke wheel at the body end of the fretboard.
+- The truss rod is reached at the head or at a spoke wheel at the body end of the fretboard, on the headless bass also through a slot in the fretboard.
 - The Tele-style body has its controls on a metal plate, or under a cover on the back (`cavity`) as on Yildizian's own. The bridge humbucker then moves up and the knobs apart.
-- The RG-style body has one control cover on the back. The other plate there is the cover of the tremolo springs.
+- One control cover on the back. A second plate there is the cover of the tremolo springs; only body `y1` has a small round one for its selector, as the real one does.
+- The f-hole is an option of the Tele- and Sälen-style bodies only.
 - No flamed koa binding.
 
 **Hardware, pickups and finish**
@@ -60,30 +65,32 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 
 **The page**
 - Dark for everyone, whatever the visitor's system is set to. The Light button lasts for that visit.
-- It opens with `START` in `js/data.js`, a copy of one of Yildizian's own guitars: [the baritone Tele](https://www.instagram.com/yildizianguitars/p/DQBy0GhiAMA/), as the owner asked, with its forearm contour. One of the light panels (`BOXES` in scene.js) is there so that the contour shows in the opening view. `preview.jpg` in the README shows the same build.
+- It opens with `START` in `js/data.js`, a copy of one of Yildizian's own guitars: [the baritone Tele](https://www.instagram.com/yildizianguitars/p/DQBy0GhiAMA/), as the owner asked, with its forearm contour and its curved headstock. One of the light panels (`BOXES` in scene.js) is there so that the contour shows in the opening view. `preview.jpg` in the README shows the same build.
+- The search finds every option, also those that need another body or a headless neck first. It says what it will change (`wayTo` in data.js).
 - Dragging sideways turns the guitar. Dragging up or down tilts it, or moves along it once zoomed in.
 - Export gives any set of views, on one picture or as separate files. The build sheet is optional.
 - Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture and these links (`links/*.svg`).
 
 ## How it works
 
-All sizes are in mm, seen from the front of a right-handed guitar: X from bass (−) to treble (+), Y up towards the nut, Z towards the viewer. z = 0 is the top of the body, −44 its back. The surface of the fretboard is at `L.boardZ`: 10, or lower over a Floyd Rose in its routing. Y = 0 is the line of the saddles, the nut is at Y = scale length. Left-handed mirrors the finished model.
+All sizes are in mm, seen from the front of a right-handed guitar: X from bass (−) to treble (+), Y up towards the nut, Z towards the viewer. z = 0 is the top of the body, −44 its back. The surface of the fretboard is at `L.boardZ`: 10, or lower over a Floyd Rose in its routing. Y = 0 is the line of the saddles, the nut is at Y = scale length; on a headless guitar both sit lower by `g.dy`, because its bridge needs more room behind it. Left-handed mirrors the finished model.
 
-A build is an object of option ids: `{ shape: 'stratocaster', top: 'flamed-maple', … }`. The address holds, after `#`, only what differs from each option group's `def`. An empty one means `START`.
+A build is an object of option ids: `{ shape: 'stratocaster', top: 'flamed-maple', … }`. Groups that don't apply keep their value, so ask `headless(s)`, `isBass(s)` or `fretless(s)` rather than only the option. The address holds, after `#`, only what differs from each option group's `def`. An empty one means `START`.
 
 On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurface(s, L)` (heights of top and back), then `build(s, L, surf)` of each part that has a changed option in its `deps`.
 
 | File | Contents |
 | --- | --- |
-| `js/data.js` | Every option and wood, which options apply when, links, `START`, scale geometry |
-| `js/layout.js` | Position of every part: pickups, controls, pickguard, covers, jack, bolts, strap pins, string heights |
-| `js/shapes.js`, `js/head.js` | Traced outlines of the bodies, pickguards and headstocks; where the tuners stand |
-| `js/surface.js`, `js/body.js` | The carving (edges, forearm, belly, neck pocket), and the body mesh with its holes |
+| `js/data.js` | Every option and wood, which options apply when, what the search has to change first, links, `START`, scale geometry |
+| `js/layout.js` | Position of every part: pickups, controls, pickguard, covers, jack, bolts, strap pins, string heights. `SPOTS` has the places measured on each body, `NOTCH` the tail of a headless one |
+| `js/shapes.js`, `js/head.js` | Traced outlines of the bodies, pickguards and headstocks; where the tuners stand; the ends of headless necks |
+| `js/surface.js`, `js/body.js` | The carving (edges, forearm, belly, facets, heel, neck pocket), and the body mesh with its holes |
 | `js/neck.js` | Neck, headstock with the logo, fretboard, frets, nut, inlays, truss rod access |
 | `js/logos.js` | Outlines of the logos, as flat lettering for any part |
-| `js/bridges.js` | All bridges, their tremolo arms and what one sees of them inside the body |
+| `js/bridges.js` | All bridges of instruments with a headstock, their tremolo arms and what one sees of them inside the body |
+| `js/less.js` | The headless hardware: bridges, tuner knobs and headpieces |
 | `js/hardware.js` | Strings, tuners, string trees, locking nut, neck plate or bolts, strap pins, tremolo cover. Draws the bridges too |
-| `js/electronics.js` | Pickups, pickguard, control plate, knobs, switches, jack, rear covers |
+| `js/electronics.js` | Pickups, pickguard, control plate, knobs, switches, jack, rear covers, the battery box of active basses |
 | `js/woods.js`, `js/wood-photos.js` | Wood grain drawn by a shader; the three photographed woods |
 | `js/finish.js` | Body finish in two passes: the bare wood, then everything sprayed on it |
 | `js/relic.js` | Wear: on the body (shader used by finish.js), on necks, heads and fretboards (`wornPart`), on metal and plastic (`PARTS_GLSL`) |
@@ -98,15 +105,15 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 - An option that does nothing is usually missing from the `deps` of its part, or from `FINISH_KEYS` in finish.js.
 - Never dispose materials from `woodMaterial`, `paintMaterial`, `metal` or `plastic`: they are shared and cached. `trim` in bake.js frees the wood, paint and wear textures once they are off the guitar; a new cache of textures should go through `keep` as well, or phones run out of memory.
 - Uvs of wooden parts are positions in mm (u = x, v = Y), so the grain runs on from part to part.
-- Everything that cuts into the body reports its hole in `routes()` of hardware.js (with bridges.js) or electronics.js. test.mjs checks those for overlaps.
-- test.mjs loads layout.js, hardware.js, bridges.js and electronics.js in Node, so loading them must not touch the page or the graphics card.
+- Everything that cuts into the body reports its hole in `routes()` of hardware.js (with bridges.js and less.js) or electronics.js. test.mjs checks those for overlaps.
+- test.mjs loads layout.js, hardware.js, bridges.js, less.js and electronics.js in Node, so loading them must not touch the page or the graphics card.
 - Stay on three.js r188: `patchChunks` in scene.js rewrites three's shaders.
 - No new dependencies in the site. Third-party material needs an entry in `CREDITS.md`.
 - The repo is public. Reference photos, drawings and web pages are for looking and measuring only and never go in it, and neither do personal details, photo metadata or local paths.
 
 ## The sister site
 
-`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate. The blade switch differs on purpose: only here does it lose its screws in bare wood.
+`js/woods.js`, `js/wood-photos.js`, `js/bake.js`, `js/materials.js`, `js/relic.js`, `js/finish.js`, `js/scene.js`, `js/app.js`, `style.css` and the tools in `.claude/skills/look` began as copies and are still nearly the same. A fix in one of them is usually worth making in both repos: ask the owner, then compare with `diff`. Body, neck, hardware and electronics are separate, although Boden, Sälen, Kyber and the headless hardware came from there. Fixed only here so far: gaps in the side of the body at cut-outs that run out of it (body.js), a slit at the Strandberg-style end of the neck and a headpiece sunk into the flush one (neck.js, head.js), and the search. The blade switch differs on purpose: only here does it lose its screws in bare wood.
 
 ## Known limits
 

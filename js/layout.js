@@ -1,16 +1,17 @@
 // Every shared position, in mm. Seen from the front of a right-handed guitar:
 // X bass (-) to treble (+), Y up towards the nut (0 = the saddles; they sit g.dy lower on a headless guitar), Z towards the viewer (0 = flat body top).
-import { opt, geometry, pickupKinds, rearRouted, headless, normalise } from './data.js';
+import { opt, geometry, pickupKinds, rearRouted, headless, isBass, fretless, normalise } from './data.js';
 import { SHAPES, GUARDS } from './shapes.js';
 import { headLayout, tipLayout, fillet, spline } from './head.js';
 export const BODY_T = 44, BOARD_T = 6;                  // body thickness, fretboard thickness
 export const INCH = 25.4;
 const WIRE = { w: 2.62, h: 1.22 }, GAUGES = [46, 36, 26, 17, 13, 10], LOW = [62, 46, 36, 26, 17, 13], HEEL = 187.4;   // medium jumbo wire; string gauges, also of a baritone; where the heel of a Strat or Tele neck ends
 const LOWER = [59, 74, 90];                               // gauges of the seventh to ninth string
+const BASS = [130, 105, 85, 65, 45, 32];                  // of a bass: four strings are the second to fifth
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, sag = (x, r) => r - Math.sqrt(r * r - x * x);
 
 // ---- positions measured on the real guitars. knobs: volume, tone, second tone. sw: middle of the selector and the angle of its slot from +X ----
-// more: knobs when there are three or four, high: the selector beside four. cover: corners of the rear cover as [x, Y, radius], or points of a smooth curve as [x, Y], and its screws; up: the one with room for a selector, round: a second one behind the selector. back: middle and turn of an angled jack on the back. bolts: in ferrules, plate: middle of a square neck plate
+// more: knobs when there are three or four, high: the selector beside four. cover: corners of the rear cover as [x, Y, radius], or points of a smooth curve as [x, Y], and its screws; up: the one with room for a selector, round: a second one behind the selector. back: middle and turn of an angled jack on the back. bolts: in ferrules, plate: middle of a square neck plate. Of the basses also bass: height of their pickups in each layout, of a P its half under the low strings, battery: middle of its box, heel: how far the fretboard reaches at most, ramp: a slanted end of the fretboard (Y and slope) and the step for the fingers after it
 const SPOTS = {
   stratocaster: { knobs: [[55.5, 32], [95.5, 10], [129.5, -19]], sw: [98.8, 54.5, -.86], minis: [[118, 18], [74, 54]], pins: [[-101, 318, -.42], [0, -142.5, Math.PI]], side: [146, -86], bridgePu: [40.5, -.188], middle: 98, neck: { single: 158.7, humbucker: 152 } },
   telecaster: { knobs: [[93, -2.5], [93.5, -65.5]], sw: [92.5, 37.5, Math.PI / 2], minis: [[64, 26], [64, 4]], pins: [[-86, 263, -.32], [0, -150.3, Math.PI]], side: [146, -92], bridgePu: [40, -.29], middle: 98, neck: { single: 159, humbucker: 152 } },
@@ -27,6 +28,15 @@ const SPOTS = {
     cover: { plate: [[73.5, 32, 15], [69.5, -116, 16], [131, -107, 10], [139.5, -40, 9], [107.5, 32, 9]], screws: [[79.7, 15.7], [122, -19], [84.7, -109.5]] }, up: { plate: [[72, 90, 14], [69.5, -116, 16], [131, -107, 10], [139.5, -40, 9], [100, 90, 13]], screws: [[77, 75], [122, -19], [84.7, -109.5]] }, bolts: [[-22, 226], [20.5, 225.5], [-23, 180], [20, 179.5]] },
   y3: { knobs: [[73, 24], [99, -8], [124, -40], [86, -60]], sw: [95.5, 42, -.79], minis: [[72, -16], [98, -42]], pins: [[0, -143.8, Math.PI], [-120.3, 271, 0, 1]], side: [151, -85.7], bridgePu: [43, 0], middle: 82, neck: { single: 146, diagonal: 138, humbucker: 119, hsh: 130 },
     cover: { plate: [[48.3, -23.3], [48.3, 20], [48.7, 56.7], [51.7, 71.7], [59, 78.3], [70, 80.7], [81.7, 77.7], [93.3, 68.3], [106.7, 53.3], [120, 33.3], [131.7, 13.3], [141, -8.3], [146, -30], [146.7, -46.7], [143.3, -66.7], [135, -83.3], [123.3, -96.7], [110, -104.3], [95, -107.7], [80, -106.7], [65, -99.3], [55, -90], [48.9, -74]], screws: [[55.7, 66.3], [127.7, 3.3], [58, -34.3], [87.3, -100.3]] }, bolts: [[-26, 225.5], [5, 213], [22.3, 183.3], [-28, 181.3]] },
+  y4: { knobs: [[108, 75], [116, 25], [94, -23]], more: [[106, 82], [116, 47], [114, 11], [94, -23]], minis: [[84, 10], [80, 45]], pins: [[-105, 446.3, -.11], [-.3, -68.3, Math.PI]], side: [138.8, -18.9], bass: { pj: [149, 60], p: [149], jj: [152, 60], soap2: [130, 50], soap: [88] }, battery: [80, 140], heel: 259, plate: 302, bolts: [[-17, 327], [17, 327], [-17, 279], [17, 279]],
+    cover: { plate: [[126, 93, 14], [92, 93, 14], [77, -36, 13], [104, -40, 13], [136, 20, 18]], screws: [[97, 83], [125, 17], [86, -29]] } },
+  y5: { knobs: [[84, 73], [101, 47], [91, 17], [104, -8]], minis: [[70, 45], [68, -4]], pins: [[-100.7, 403.3, -.3], [-65, -64.4, Math.PI - .243]], side: [125.3, -29.7], bass: { pj: [124, 40], p: [124], jj: [126, 40], soap2: [115.5, 36.5], soap: [76] }, battery: [73, 148], ramp: { Y: 181, slope: .438, len: 20, drop: 3 }, bolts: [[-24, 258], [17, 223], [-24, 205], [22, 172], [-24, 155]],
+    cover: { plate: [[72, 98, 9], [59, 87, 10], [68, -30, 9], [83, -43, 10], [128, -22, 13], [127, 32, 13], [90, 92, 13]], screws: [[64, 79], [110, 49], [81, -37]] } },
+};
+// Bass pickups after Seymour Duncan's drawings, by the number of strings. p: middle and length of the two halves, how many rods each has and from rod to rod. j: at the neck and at the bridge: length, middle of the ears and from pair to pair. soap: length and from screw to screw
+const BASS_PU = {
+  4: { p: [[-19.05, 57.1, 4, 9.8], [19.05, 57.1, 4, 9.8]], j: [[92.2, 18.9, 18.7], [94.7, 19.9, 19.7]], soap: [89.6, 82.6] },
+  5: { p: [[-17.1, 71.4, 6, 8.5], [25.55, 56.6, 4, 8.5]], j: [[100.8, 23.4, 17.5], [103.6, 24.4, 17.5]], soap: [102.3, 95] }, 6: { soap: [114.8, 108] },
 };
 // How many strings the guitar had that an outline was traced from. Each one more moves the sides 4.5 mm apart
 const TRACED = { y2: 7, y3: 7, y4: 4, y5: 5 };
@@ -61,19 +71,19 @@ const pairs = a => Array.from({ length: a.length / 2 }, (_, i) => [a[2 * i], a[2
 const closed = (P, step = 4) => { const a = P[0], z = P.at(-1), m = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2, 0]; return fillet([m, ...P, m], step).slice(1); };      // closed polygon of [x, Y, radius]
 
 export function layout(s) {
-  const g = geometry(s), { n, dy } = g, tele = s.shape === 'telecaster', rear = rearRouted(s), less = headless(s), spot = { ...SPOTS[s.shape], ...tele && rear ? REAR : {} };
+  const g = geometry(s), { n, dy } = g, bass = isBass(s), tele = s.shape === 'telecaster', rear = rearRouted(s), less = headless(s), spot = { bridgePu: [0, 0], neck: {}, ...SPOTS[s.shape], ...tele && rear ? REAR : {} };
   const BOARD_Z = 10 - (g.bridge.sunk || 0);                               // height of the fretboard: lower with a bridge in a recess
   const Yn = -g.nutY(), halfAt = Y => g.edge(-Y);                        // nut position (its middle on a multiscale); half width of the fretboard
   // Y of fret f at x: a straight line through the outer strings (0 is the nut)
   const fretAt = (f, x = 0) => { const a = g.fretY(f, 0), b = g.fretY(f, 1), xa = g.stringX(0, a), xb = g.stringX(1, b); return -(a + (b - a) * (x - xa) / (xb - xa)); };
-  const endAt = (x = 0) => Math.min(fretAt(g.frets, x) - 5, HEEL), Ye = endAt(), end = Math.min(endAt(-halfAt(Ye)), endAt(halfAt(Ye)));      // where the fretboard ends, on a baritone with 22 frets well after the last one; the lowest point of that line
+  const endAt = (x = 0) => spot.ramp ? spot.ramp.Y + spot.ramp.slope * x : Math.min(fretAt(g.frets, x) - 5, spot.heel || HEEL), Ye = endAt(), end = Math.min(endAt(-halfAt(Ye)), endAt(halfAt(Ye)));      // where the fretboard ends, on a baritone with 22 frets well after the last one; the lowest point of that line
   // Radius of the fretboard at Y: a compound one grows evenly from the nut to the end, and on to the bridge. boardZ: height of the fretboard at (x, Y). A wide round one gets thicker, or too little of it would be left at the edges
   const rad = opt(s, 'radius'), radiusAt = Y => INCH * (rad.nut + (rad.end - rad.nut) * (Yn - Y) / (Yn - Ye)), crown = BOARD_Z + Math.max(0, sag(halfAt(Ye), radiusAt(Ye)) - 2.1), boardZ = (x, Y = end) => crown - sag(x, radiusAt(Y));
-  const low = g.scale > 700, sizes = [...LOWER.slice(0, Math.max(0, n - 6)).reverse().map(v => v + 9 * low), ...low ? LOW : GAUGES];
+  const low = !bass && g.scale > 700, wire = fretless(s) ? 0 : WIRE.h, sizes = bass ? BASS.slice(n < 5 ? 1 : 0) : [...LOWER.slice(0, Math.max(0, n - 6)).reverse().map(v => v + 9 * low), ...low ? LOW : GAUGES];
   const strings = Array.from({ length: n }, (_, i) => {
     const u = i / (n - 1), yn = -g.nutY(u), ys = -g.saddleY(u), xn = g.stringX(u, -yn), xs = g.stringX(u, -ys), d = sizes[i] * .0254;
-    const zn = boardZ(xn, yn) + WIRE.h + .3 + d / 2, zs = boardZ(xs, ys) + WIRE.h + 3.4 - u * .6 + d / 2;
-    return { i, u, d, wound: i < n - (low ? 2 : 3), nut: [xn, yn, zn], saddle: [xs, ys, zs], at: Y => { const t = (yn - Y) / (yn - ys); return [xn + (xs - xn) * t, Y, zn + (zs - zn) * t]; } };
+    const zn = boardZ(xn, yn) + wire + .3 + d / 2, zs = boardZ(xs, ys) + wire + 3.4 - u * .6 + d / 2;
+    return { i, u, d, wound: bass || i < n - (low ? 2 : 3), nut: [xn, yn, zn], saddle: [xs, ys, zs], at: Y => { const t = (yn - Y) / (yn - ys); return [xn + (xs - xn) * t, Y, zn + (zs - zn) * t]; } };
   });
   const nut = { half: halfAt(Yn), bass: fretAt(0, -halfAt(Yn)), treble: fretAt(0, halfAt(Yn)), Y: Yn };
   const outline = bodyOutline(s.shape, n, g.tail), more = n - (TRACED[s.shape] || 6), e = more * 5.3, aside = ([x, ...q]) => [x + Math.sign(x) * e, ...q];      // aside: what belongs to a side moves out with it
@@ -82,14 +92,19 @@ export function layout(s) {
   // pickups. angle: turn of the coil line from X, half: half the string spacing over the poles. style: see electronics.js
   const kinds = pickupKinds(s), br = g.bridge, guarded = s.guard !== 'none' && !!G, deep = k => k === 'humbucker' ? 19.5 : 11, ringed = guarded || s.mount === 'direct-mount' ? 0 : s.mount === 'metal-rings' ? 2 : 1, ears = k => k === 'humbucker' && ringed === 2 ? 6.5 : 0, wide = ringed === 1 ? 9 : ears(kinds[2]) * 2;      // how much further a ring reaches: towards the bridge with the corners of a metal one, and to the sides
   const turn = kinds[0] === 'single' && s.neckSlant === 'diagonal' ? .17 : 0;      // like on the owner's guitars: the bass end points at the bridge
-  const fan = Math.atan2(fretAt(24, 30) - fretAt(24, -30), 60), reach = (n - 1) * 5.25 + 8;      // turn of the 24th fret on a multiscale: the pickups follow it, the bridge one half as much
+  const fan = Math.atan2(fretAt(24, 30) - fretAt(24, -30), 60), reach = g.bridgeHalf + 8;      // turn of the 24th fret on a multiscale: the pickups follow it, the bridge one half as much
   const Yneck = Math.min(end - (kinds[0] === 'humbucker' ? [20.3, 22.6, 23.9][ringed] : 13) - 36 * Math.sin(turn) - (s.truss === 'wheel' ? 13 : 0), turn && spot.neck.diagonal || kinds[1] && spot.neck.hsh || spot.neck[kinds[0]] || 158);      // a wheel on the truss rod needs room
   const slant = kinds[2] === 'single' && (br.tele || s.shape !== 'rg') ? spot.bridgePu[1] : 0, Yb = br.tele ? spot.bridgePu[0] : Math.max(kinds[2] === 'single' || !!SPOTS[s.shape].cover || tele ? spot.bridgePu[0] - dy : 44, br.front - dy + deep(kinds[2]) + ears(kinds[2]) + 3.7 + (26 + wide) * Math.sin(Math.abs(slant)) + (reach + wide) * Math.max(0, g.slope - Math.tan(fan * .55)));
-  const pickups = [['neck', Yneck, turn + fan * .7, 4.85], ['middle', kinds[0] === 'single' && kinds[2] === 'single' ? spot.middle : (Yneck - deep(kinds[0]) - ears(kinds[0]) + Yb + deep(kinds[2]) + ears(kinds[2])) / 2, fan * .62, 5.05], ['bridge', Yb, slant + fan * .55, 5.2]]
+  const pickups = [['neck', Yneck, turn + fan * .7, 4.85], ['middle', Math.min(kinds[0] === 'single' ? Yneck - 21.6 - Math.sin(turn + fan * .08) * (34.2 + 7.5 * more) - (ringed === 1 ? 5 : 0) : 1e3, kinds[0] === 'single' && kinds[2] === 'single' ? spot.middle : (Yneck - deep(kinds[0]) - ears(kinds[0]) + Yb + deep(kinds[2]) + ears(kinds[2])) / 2), fan * .62, 5.05], ['bridge', Yb, slant + fan * .55, 5.2]]
     .map(([role, Y, angle, sp], i) => kinds[i] && { role, kind: kinds[i], x: 0, Y, angle, half: (n - 1) * sp, tele: tele && kinds[i] === 'single' && role !== 'middle' && (s.puLay === 'ss' || !/^(active|fishman)/.test(s.pu)) && (role === 'neck' || !!br.tele) }).filter(Boolean);
+  if (bass) {
+    const at = spot.bass[s.bpu], size = BASS_PU[n], one = (role, kind, Y, x) => ({ role, kind, x: 0, Y, angle: 0, ...x }), jazz = (role, Y) => { const [len, ear, sp] = size.j[+(role === 'bridge')]; return one(role, 'j', Y, { len, wid: 18.8, ear, half: (n - 1) * sp / 2 }); };
+    if (s.bpu[0] === 's') pickups.push(...at.map((Y, i) => one(at[1] && !i ? 'neck' : 'bridge', 'soap', Y, { len: size.soap[0], wid: 38.4, screws: size.soap[1], half: g.bridgeHalf })));
+    else { if (s.bpu[0] === 'p') pickups.push(...size.p.map(([x, len, rods, gap], i) => one('neck', 'p', at[0] - 29 * i, { x, len, wid: 27.7, rods, gap, half: g.bridgeHalf }))); if (s.bpu === 'jj') pickups.push(jazz('neck', at[0])); if (at[1]) pickups.push(jazz('bridge', at[1])); }
+  }
 
   // controls
-  const k = opt(s, 'controls').k, K = (s.shape === 'stratocaster' && (br.sunk || rear) ? [[61.5, 34], ...spot.knobs.slice(1)] : k > 2 && spot.more || spot.knobs).map(aside), knobs = (k === 1 ? [K[0].map((v, i) => (v + K[1][i]) / 2)] : K.slice(0, k)).map(([x, Y]) => ({ x, Y })), [sx, sY, sa] = aside(spot.high && k >= (spot.high[3] || 4) ? spot.high : spot.sw), sw = { type: s.switch, x: sx, Y: sY, angle: sa };
+  const k = opt(s, 'controls').k, K = (s.shape === 'stratocaster' && (br.sunk || rear) ? [[61.5, 34], ...spot.knobs.slice(1)] : k > spot.knobs.length && spot.more || spot.knobs).map(aside), knobs = (k === 1 ? [K[0].map((v, i) => (v + K[1][i]) / 2)] : K.slice(0, k)).map(([x, Y]) => ({ x, Y })), [sx, sY, sa] = aside(spot.high && k >= (spot.high[3] || 4) ? spot.high : spot.sw || [0, 0, 0]), sw = { type: s.switch, x: sx, Y: sY, angle: sa };
   const minis = spot.minis.slice(0, opt(s, 'mini').k).map(aside).map(([x, Y]) => ({ x, Y }));
   // metal plate under the controls of a Tele
   const plate = tele && !rear ? { x: 93, Y: -8.5, half: 16.8, long: 80.5, screws: [[92.7, 67.5], [93.3, -83.7]] } : null;
@@ -117,14 +132,15 @@ export function layout(s) {
   }
   const [x0, x1, y0, y1] = [Math.min(...outline.map(p => p[0])), Math.max(...outline.map(p => p[0])), Math.min(...outline.map(p => p[1])), Math.max(...outline.map(p => p[1]))];
   const FRAME = { x0: Math.min(-190, x0 - 15), y0: Math.min(-165, y0 - 15) }; FRAME.w = Math.max(190, x1 + 15) - FRAME.x0; FRAME.h = Math.max(355, y1 + 15) - FRAME.y0;      // region covered by the planar body textures
-  const L = { s, n, g, INCH, BODY_T, BOARD_Z, BOARD_T, FRAME, outline, outlineKey: [s.shape, more, less && g.tail.Y.toFixed(2), g.slope.toFixed(4)].join(), halfAt, boardZ, fretAt, endAt, end, frets: g.frets, radiusAt, wire: WIRE, strings, nut, fan, less, more, pickups, knobs, switch: sw, minis, plate, covers: [cover, W && { outline: ring(aside(W.at), W.r, 72), screws: W.screws.map(aside) }].filter(Boolean), tremCover, backPlate, jack, guard, bridge: { ...br, saddles: strings.map(t => t.saddle), pitch: 10.5 } };
+  const L = { s, n, g, INCH, BODY_T, BOARD_Z, BOARD_T, FRAME, outline, outlineKey: [s.shape, more, less && g.tail.Y.toFixed(2), g.slope.toFixed(4)].join(), halfAt, boardZ, fretAt, endAt, end, frets: g.frets, radiusAt, wire: WIRE, strings, nut, fan, less, more, pickups, knobs, switch: sw, minis, plate, covers: [cover, W && { outline: ring(aside(W.at), W.r, 72), screws: W.screws.map(aside) }].filter(Boolean), tremCover, backPlate, jack, guard, bridge: { ...br, saddles: strings.map(t => t.saddle), pitch: g.pitch }, ramp: s.truss !== 'wheel' && spot.ramp || null, battery: bass && s.bpu[0] === 's' ? (([x, Y]) => ({ x, Y, w: 42, h: 72 }))(aside(spot.battery)) : null };
   if (less) {                                                             // face: height of the wood the headpiece stands on. Its grooves are level, so it follows the lowest strings
     const xo = strings[0].nut[0], under = Math.min(1.2, sag(xo, radiusAt(Yn)) - sag(xo, 20 * INCH));
-    L.head = { ...tipLayout(s, n, nut), face: Math.max(...strings.map(t => t.nut[2])) - (s.hpiece === 'hipshot-lowpro' ? 11.8 : 6.5) - under };
+    L.head = tipLayout(s, n, nut); L.head.face = L.head.style === 'block' ? BOARD_Z - BOARD_T : Math.max(...strings.map(t => t.nut[2])) - (s.hpiece === 'hipshot-lowpro' ? 11.8 : 6.5) - under;
   } else { L.head = headLayout(s, n, nut); L.head.faceZ += BOARD_Z - 10; }
   L.heel = G ? heel : end + 2;                                             // the neck wood stops here inside the body, the fretboard may reach further
   L.flares = !!NOTCH[s.shape]; L.pocket = s.shape === 'y2' ? 16.5 : 19.9; L.round = s.shape === 'y3'; L.tongue = Math.max(...outline.filter(p => Math.abs(p[0]) < 26 && p[1] > end).map(p => p[1])); L.block = G || rg ? 262 : L.tongue + (L.flares ? 20 : 12);      // where the body ends under the neck, and where the block begins that the neck has in it. pocket: how far that block reaches below the fretboard. round: the neck has none, it keeps its shape to the end
-  L.wheelY = endAt() - Math.abs(endAt(1) - endAt()) * 6.35 - 7.8;                // body end of the spoke wheel on the truss rod
+  L.slotY = s.truss === 'slot' ? Math.min(209, fretAt(g.frets) - 7.4) : null;       // middle of the slot in the fretboard over the end of the truss rod
+  L.wheelY = L.slotY ? L.slotY - 3.5 : endAt() - Math.abs(endAt(1) - endAt()) * 6.35 - 7.8;      // body end of the spoke wheel on the truss rod
   L.strapButtons = spot.pins.map(aside).map(([x, Y, angle, back]) => ({ x, Y, angle, back }));    // angle: turn from +Y, counter-clockwise. back: on the back of the horn
   // four neck bolts: under a square plate, or in ferrules or bare recesses placed like on the real guitars; none in a glued neck. recess: radius of these holes
   L.neckPlate = s.joint === 'neck-plate' ? { x: 0, Y: spot.plate || 218, w: 51.5, h: 64 } : null;
@@ -137,7 +153,7 @@ export function layout(s) {
 // Thumbnail of a body or headstock: its outline as seen when the guitar is played, neck to the right. outline: the options that show it
 export function outlineSwatch({ outline, also }) {
   const L = layout(normalise({ ...also, ...outline })), head = !outline.shape, tip = outline.tip, c = Object.assign(document.createElement('canvas'), { width: 240, height: 160 }), g = c.getContext('2d');
-  const pts = head || tip ? L.head.outline : L.outline, k = tip ? 1.9 : head ? .88 : .43, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), mid = (Math.min(...pts.map(p => p[0])) + Math.max(...pts.map(p => p[0]))) / 2;
+  const pts = head || tip ? L.head.outline : L.outline, left = Math.min(...pts.map(p => p[0])), right = Math.max(...pts.map(p => p[0])), lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), mid = (left + right) / 2, k = tip ? 1.9 : head ? .88 : Math.min(.43, 148 / (right - left));
   const from = head || tip ? L.nut.Y - (tip ? 30 : 26) : L.end, to = head || tip ? L.nut.Y : hi + 60, at = (x, Y) => [120 + (Y - (Math.min(lo, from) + Math.max(hi, head || tip ? to : hi + 20)) / 2) * k, 80 + (x - mid) * k];
   const shape = (P, fill) => { g.beginPath(); for (const p of P) g.lineTo(...at(...p)); g.closePath(); g.fillStyle = fill; g.fill(); };
   shape(pts, '#dcb67f'); g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = '#8a6a3f'; g.stroke();

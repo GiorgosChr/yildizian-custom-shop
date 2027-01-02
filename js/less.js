@@ -1,11 +1,12 @@
-// Headless hardware by Hipshot, after the maker's drawings: Solo 4HS, fixed bridge 4H600, tremolo 4HV060, headpieces 4HH600SP and 4HH600LP. The real ones carry no name.
+// Headless hardware by Hipshot, after the maker's drawings: Solo 4HS, fixed bridge 4H600, tremolo 4HV060, headpieces 4HH600SP and 4HH600LP, bass bridge 5H500. The real ones carry no name.
 // Origin of a bridge on the body under the saddle line, +y to the nut.
 import * as THREE from 'three';
-import { opt } from './data.js';
+import { opt, isBass } from './data.js';
 import { woodMaterial } from './woods.js';
 import { bodyMaterials } from './finish.js';
 import { metal, plastic, cavity } from './materials.js';
-import { slab, rect, circle, slot, lathe, knurled, tube, bend, spring, warp, place, rounded, remap } from './parts.js';
+import { ballEnd, roller } from './bridges.js';
+import { slab, rect, circle, slot, lathe, knurled, loft, tube, bend, spring, warp, place, rounded, remap, refine } from './parts.js';
 const { PI, sin, cos, sqrt, min, max, hypot, abs } = Math, UP = PI / 2, TAIL = { rx: UP }, NOSE = { rx: -UP };   // turn a part's +Z axis to -Y or +Y
 const lerp = (a, b, t) => a + (b - a) * t, clamp = v => min(1, max(0, v));
 const steps = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n)), end = (y, a, b) => sqrt(1 - clamp((y - a) / (b - a)) ** 2);   // 1 up to a, then a quarter circle down to 0 at b
@@ -13,9 +14,9 @@ const mirrorX = p => [...p, ...p.map(([x, y, r]) => [-x, y, r]).reverse()], notc
 const rod = (r, len) => lathe([[0, 0], [r, 0], [r, len], [0, len]], 24);
 // Side view [[y, z, r]...] extruded over the width w
 const profile = (outline, w, o) => slab(outline, w, o).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)).setPosition(-w / 2, 0, 0));
-const INTONATION = [0, 1, 2, .8, 1.7, 2.7, 3.1, 3.4, 3.7];                                       // mm behind the scale length, from the highest string down
+const INTONATION = [0, 1, 2, .8, 1.7, 2.7, 3.1, 3.4, 3.7];                                       // mm behind the scale length, from the highest string down; on a bass 1.15 more for each
 function context(s, L, surf) {
-  const P = L.strings.map((t, i) => ({ x: t.saddle[0], y: t.saddle[1], back: INTONATION[L.n - 1 - i], zc: t.saddle[2], top: t.saddle[2] - t.d / 2, d: t.d })), fan = L.g.slope, finish = /chrome|nickel|gold/.test(s.hw) ? 'polished' : 'satin';
+  const P = L.strings.map((t, i) => ({ x: t.saddle[0], y: t.saddle[1], back: isBass(s) ? 1.15 * (L.n - 1 - i) : INTONATION[L.n - 1 - i], zc: t.saddle[2], top: t.saddle[2] - t.d / 2, d: t.d })), fan = L.g.slope, finish = /chrome|nickel|gold/.test(s.hw) ? 'polished' : 'satin';
   return { s, L, surf, P, X: P.at(-1).x, Y: -L.g.dy, fan, bridge: L.bridge, body: metal(s.hw, finish), bright: metal(s.hw, 'polished'), steel: metal('steel', 'polished'), black: metal('black', 'satin'),
     wide: (y = 0, z = 0) => { const m = new THREE.Matrix4().makeTranslation(0, y - L.g.dy, z); m.elements[1] = fan; return m; },         // sheared along the fan, for parts under all strings
     at: (x, y, z, o) => place(x, y - L.g.dy + fan * x, z, o) };
@@ -105,7 +106,36 @@ function hipshotTremolo(b, C) {
   for (const p of C.P) { const at = unit(p, lift); hipSaddle(b, C, p, { ...SADDLE, floor: 3 + lift, axis: 8.7 + lift, wall: p.y + window }); b.add(cavity(), slab(slot(7.6, 0, -32.6, 0, -25.6), .06, { bevel: 0 }), at(0, 0, 3)); hipKnob(b, C, at, back, -3.4); }
   return p => path(p, [-p.back - .9, p.zc - .1], [-p.back - 22, 7, .7], [-31, 5, 1.2]);
 }
-const BUILD = { 'hipshot-solo-individual-bridges': hipshotSolo, 'hipshot-fixed-one-piece': hipshotFixed, 'hipshot-tremolo': hipshotTremolo };
+// Bass bridge: 63.5 mm long, 28.5 mm wider than the strings. A slightly domed block with a slot for each ball end, side rails, and a floor that steps up towards the middle. Saddles: two bars with a grooved steel roller between them
+function hipshotBass(b, C) {
+  const { L, P } = C, f = 11.7, back = f - 63.5, wall = back + 21.5, X = C.X + 14.25, xi = X - 6.2, top = 15.8, ball = wall - 2.95, g = 3.35, dome = x => x * x / 1040, soft = 3.2, mat = /chrome|nickel/.test(C.s.hw) ? metal('steel', 'satin') : C.body;
+  const slots = [...P].reverse().flatMap(p => [[p.x + g, wall, .4], ...steps(0, -PI, 12).map(a => [p.x + g * cos(a), ball + g * sin(a)]), [p.x - g, wall, .4]]);
+  const bay = [[xi, wall + 5, .1], [xi, wall, 3.2], ...slots, [-xi, wall, 3.2], [-xi, wall + 5, .1]];
+  // the block at the back, and the rails along its sides: crisp inside, outside and in front well rounded
+  b.add(C.body, warp(refine(slab([[X - soft, back, .3], [X - soft, wall + 5, .1], ...bay, [soft - X, wall + 5, .1], [soft - X, back, .3]], top, { bevel: [0, .35], corner: .36 }), (p, q) => abs(p[0] - q[0]) > 7), (x, y, z) => [x, y, z > 5 ? z - dome(x) * (z - 5) / (top - 5) : z]), C.wide());
+  const round = (d, r) => r - sqrt(r * r - max(0, d) ** 2), rail = y => {
+    const x = X - round(y - f + 3.4, 3.4), z = x => min(top - dome(x), top - dome(xi) - round(y - f + 4.5, 4.5)) + .02, tilt = X / 520, k = y > wall + 3.4 ? .35 : .02, r = min(soft, x - xi - .4);
+    return [[x, 0, 1, 0], ...steps(0, UP, 8).map(a => [x - r * (1 - cos(a)), z(x - r * (1 - cos(a))) - r * (1 - sin(a)), cos(a) + tilt * sin(a), sin(a)]), ...steps(UP, PI, 3).map(a => [xi + k * (1 + cos(a)), z(xi) - k * (1 - sin(a)), cos(a) + tilt * sin(a), sin(a)]), [xi, 0, -1, 0], [xi, 0, 0, -1], [x, 0, 0, -1]];
+  }, ys = [...steps(UP, 0, 12).map(a => 4.5 - 4.5 * sin(a) - f), -wall - 3.5, -wall - 3.4, -back], end = slab(rail(back).map(p => p.slice(0, 2)), .3, { bevel: 0, corner: 0 });
+  for (const sg of [-1, 1]) { const flip = g => sg > 0 ? g.map(([x, z, nx, nz]) => [-x, z, -nx, nz]).reverse() : g; b.add(C.body, loft(ys, y => flip(rail(-y).map(([x, ...q]) => [x - xi - 1.4, ...q]))), C.wide().multiply(place(sg * (xi + 1.4), 0, 0, { rz: PI }))); b.add(C.body, sg > 0 ? end : slab(rail(back).map(([x, z]) => [-x, z]), .3, { bevel: 0, corner: 0 }), C.wide().multiply(place(0, back + .3, 0, TAIL))); }
+  b.add(C.black, slab(rect(2 * xi + 1, f - wall - 1, .3, 0, (f + wall) / 2 - .4), .4, { bevel: .1 }), C.wide());
+  P.forEach((p, i) => {
+    const at = unit(p), h = C.L.g.pitch / 2, F = 3 + .9 * (1 - (p.x / C.X) ** 2), l = i ? -h : -xi - .5 - p.x, r = i < L.n - 1 ? h : xi + .5 - p.x, screwed = L.n % 2 ? i % 2 === 0 : i % (L.n - 1) === 0;
+    const key = [[4.75, wall - 1], ...steps(0, PI, 14).map(a => [4.75 * cos(a), wall + 8.15 + 4.75 * sin(a)]), [-4.75, wall - 1]];      // opening under the ball end, open towards the wall
+    b.add(C.body, slab([[l, wall - 2, .1], [-4.75, wall - 2, .1], ...key.slice(1, -1).reverse(), [4.75, wall - 2, .1], [r, wall - 2, .1], [r, f - .3, .3], [l, f - .3, .3]], F, { bevel: [0, .25], holes: [slot(2.9, 5.5, f - 21.85, 5.5, f - 3.05), ...screwed ? [circle(3.7, 0, f - 23.8, 32)] : []], inner: [0, .3] }), at(0, 0, 0));
+    if (screwed) b.screw(C.body, at(0, f - 23.8, F - .1, { rz: p.x }), 3.65, 'phillips', 'csk', 1);
+    // saddle, level: its rest is the bottom of the roller's groove
+    const y = -p.back, w = 7.92, s = 2.8, H = 7.4, Z = p.top + 1.3, y1 = y + 6.4, y0 = y1 - 21.5, bar = (x0, x1) => b.add(mat, slab([[x0, y0, .4], [x1, y0, .4], [x1, y1, .4], [x0, y1, .4]], H, { bevel: [.3, .35], corner: .4 }), at(0, 0, Z - H));
+    bar(-w, -s); bar(s, w); b.add(mat, slab(rect(2 * s + 1, 9, .3, 0, y - .6), 2.6, { bevel: .2 }), at(0, 0, Z - H));
+    b.add(C.steel, roller(s + .4, p.d), at(0, y, p.top));
+    for (const [x, d] of [[-5.36, 2.06], [5.36, 2.06], [5.36, 9.6]]) { b.screw(C.steel, at(x, y1 - d, Z + .34, { rz: x + p.x + d }), 1.75, 'hex', 'set', .3); b.add(C.steel, thread(1.6, Z - H - F + 1.2), at(x, y1 - d, F - .2)); }
+    b.add(C.steel, thread(1.45, y0 - wall + 2), at(-5.36, y0 + 1.8, F + 3.3, TAIL)); b.add(C.s.hw === 'black' ? C.black : C.steel, spring(2.2, .72, y0 - wall, max(5, (y0 - wall) * .82), 18), at(-5.36, y0, F + 3.3, TAIL));
+    ballEnd(b, at(0, ball - .2, 7.2), i, L.n);
+    const k = (y, z) => at(0, y, z, TAIL), K = 3.26; b.add(C.black, lathe([[0, 0], [4.8, 0], [4.8, .6], [5.5, .6], [5.85, 1.1], [5.85, 4.4], [0, 4.4]], 48, .2), k(back, K)); b.add(C.black, knurled(6.62, 18.5, { pitch: 1.12, depth: .34, ends: .8 }), k(back - 4.2, K));
+  });
+  return p => path(p, [-p.back, p.zc], [-p.back - 2.2, p.zc - .5], [ball - 2.2, 7.4 + p.d / 4]);
+}
+const BUILD = { 'hipshot-solo-individual-bridges': hipshotSolo, 'hipshot-fixed-one-piece': hipshotFixed, 'hipshot-tremolo': hipshotTremolo, 'hipshot-headless-bass': hipshotBass };
 
 // ---- headpiece behind the nut. Returns the string path up to the nut, for string t ----
 function headpiece(b, { s, L, body: mat, black }) {
@@ -122,6 +152,23 @@ function headpiece(b, { s, L, body: mat, black }) {
     for (const x of xs) b.screw(black, at(x, 7, z0 + 11.66, { rx: -PI / 6 }), 2.05, 'hex', 'set', .4);
     for (const i of n > 6 ? [1, n - 3] : [0, n - 2]) b.screw(black, at(mid(i), to + .02, z0 + 3.6, NOSE), 2.3, 'phillips', 'csk', .02);
     return ({ d, nut: [x] }) => [[to + .7, 4.1], [3.4, 10.2], [0, 10.2]].map(([y, z]) => [x, Y0 + k * x + y, z0 + z + d / 2]);
+  }
+  if (isBass(s)) {                                                                               // for a bass, measured on the owner's own: 8.6 mm above the wood, flat for 26.2 mm, then a 30 degree bevel with a sunk clamping screw behind each string. Grooves 4 mm above the wood, wider in front, with a round pocket
+    const T = 8.6, F = 4, stop = 24.9, back = z => 26.2 + (T - z) / sqrt(3), E = xs[n - 1] + 4.05, R = 3, hole = 9.35;
+    const wall = (i, sg) => { const b = i ? 1.95 : 2.05, a = sg > 0 && i && i < n - 1 ? i < n - 2 ? 2.55 : 2.3 : b, t = Math.acos(b / R); return [[a, 0], ...a > b ? [[a, 14.3], [b, 15.2]] : [], ...steps(-t, t, 10).map(t => [R * cos(t), 20 + R * sin(t)]), [b, stop]].map(([x, y]) => [xs[i] + sg * x, y]); };
+    b.add(mat, profile([[0, 0], [back(0) - .87, 0], [back(F) - .87, F], [0, F]], 2 * E - 1, { bevel: 0, corner: 0 }), across(-E, E));
+    b.add(mat, slab(rect(2 * E - 1, F / cos(PI / 6), 0, 0, F / sqrt(3)), .75, { bevel: 0, corner: 0, holes: xs.map(x => circle(1.95, x, 2.2, 28)), inner: [0, .15] }), wide(z0).multiply(place(0, back(F) - .65, F - .375, { rx: -PI / 3 })));
+    for (const sg of [-1, 1]) {                                                                  // sides, their outer edges rounded
+      const w = wall(sg > 0 ? n - 1 : 0, sg), x = sg * (E - .95); b.add(mat, slab([...w, [x, stop], [x, 0]], T - F + .1, { bevel: 0, corner: 0 }), wide(z0 + F - .1));
+      b.add(mat, profile([[0, 0, .2], [back(0), 0, .2], [26.2, T, 1.4], [0, T, .3]], 1, { bevel: sg > 0 ? [0, .9] : [.9, 0] }), across(sg * (E - 1), sg * E));
+    }
+    const wedge = (x0, x1) => b.add(mat, profile([[stop, F - .1], [back(F - .1), F - .1], [26.2, T, 1.4], [stop, T, .16]], x1 - x0, { bevel: .1, corner: .1 }), across(x0, x1)); wedge(1 - E, wall(0, -1).at(-1)[0]); wedge(wall(n - 1, 1).at(-1)[0], E - 1);
+    for (let i = 0; i < n - 1; i++) {
+      const r = wall(i + 1, -1), l = wall(i, 1), x = (r[0][0] + l[0][0]) / 2, a = min(2.95, (r[0][0] - l[0][0]) / 2 - .3), bolt = i === 0 || i === n - 2; wedge(l.at(-1)[0], r.at(-1)[0]);
+      b.add(mat, slab([...r, ...l.reverse()], T - F + .1, { bevel: [0, .14], corner: .1, holes: bolt ? [circle(a, x, hole, 36)] : [], inner: [0, .12] }), wide(z0 + F - .1)); if (bolt) b.screw(black, at(x, hole, z0 + F + 1.4, { rz: x }), a - .1, 'phillips', 'button', 1.3);
+    }
+    for (const x of xs) { b.add(cavity(), slab(circle(R - .05, x, 20, 32), .03, { bevel: 0 }), wide(z0 + F)); b.screw(black, at(x, back(2.1) - .26, z0 + 1.95, { rx: -PI / 3 }).multiply(place(0, 0, 0, { rz: x })), 1.82, 'hex', 'set', .45); }
+    return ({ d, nut: [x] }) => [[23, 0], [12, 0]].map(([y]) => [x, Y0 + k * x + y, z0 + F + d / 2]);
   }
   // Traditional 4HH600SP to 800SP: 12.7 mm high, 25.4 mm long, open grooves 5.9 mm above the base, clamping screws 17.5 mm and mounting screws 8.7 mm from the front
   const w = ribs(t => max(.55, t.d / 2 + .2)), a = w[0][1], c = w[n][0], R = 3.6, sweep = steps(0, UP, 8);
@@ -142,8 +189,9 @@ export function addHeadless(b, s, L, surf) {
   const C = context(s, L, surf), after = BUILD[s.bridge](b, C), before = headpiece(b, C); if (L.bridge.arm) tremBack(b, C);
   return L.strings.map(t => [...after(C.P[t.i]).reverse(), t.nut, ...before(t).reverse()]);
 }
-// Holes of a tremolo: the spring cavity, or just the recess of its cover, and the openings under it
+// Holes of a tremolo: the spring cavity, or just the recess of its cover, and the openings under it. The owner's headless bass has a ledge in the tail for the knobs, a little narrower than the bridge
 export function headlessRoutes(s, L) {
+  if (s.shape === 'y5') { const r = L.bridge.half[1] - 1.85, y = 4 - L.g.dy - L.bridge.back; return [{ side: 'top', name: 'tail', painted: true, outline: [[-r, y - 60], [r, y - 60], [r, y], [-r, y]], depth: 22 }]; }
   if (!L.bridge.arm) return [];
   const { X, plate } = well(L), top = (o, depth) => ({ side: 'top', name: 'tremolo', open: true, outline: rounded(o, .3).map(q => [q.x, q.y - L.g.dy + L.g.slope * q.x]), depth });
   return [{ side: 'back', name: 'tremolo', outline: rounded(plate(0, 4), .3).map(q => [q.x, q.y]), depth: s.tremCover === 'none' ? 26 : 2.2 }, top(rect(2 * X + 9, 15.5, 2, 0, -13.9), 15), top([[-X - 11.2, -6], [-X - 11.2, -80], [X + 11.2, -80], [X + 11.2, -6]], 7.6)];

@@ -8,7 +8,7 @@ import { edgeOf } from './surface.js';
 import { bodyMaterials, FINISH_KEYS } from './finish.js';      // the rear cover can match the body
 import { metal, plastic, cavity, F0 } from './materials.js';
 import { slab, rect, circle, slot, box, lathe, knurled, spring, loft, place, batch, remap, refine, rounded, warp, join } from './parts.js';
-export const deps = [...new Set([...FINISH_KEYS, 'shape', 'build', 'strings', 'scaleType', 'multi', 'guard', 'bridge', 'floyd', 'truss', 'frets', 'scale', 'radius', 'hand', 'edges', 'edgeSize', 'neckSlant', 'pu', 'puLay', 'fluence', 'puCover', 'puMetal', 'bobOut', 'bobIn', 'puCore', 'poles', 'poleCol', 'puSolid', 'puSingle', 'rods', 'aged', 'mount', 'cavity', 'controls', 'knob', 'switch', 'tipCol', 'mini', 'jack', 'hw', 'cover'])];
+export const deps = [...new Set([...FINISH_KEYS, 'shape', 'build', 'strings', 'scaleType', 'multi', 'guard', 'bridge', 'floyd', 'truss', 'frets', 'scale', 'radius', 'hand', 'edges', 'edgeSize', 'neckSlant', 'pu', 'puLay', 'fluence', 'puCover', 'puMetal', 'bobOut', 'bobIn', 'puCore', 'poles', 'poleCol', 'puSolid', 'puSingle', 'rods', 'aged', 'mount', 'cavity', 'controls', 'knob', 'switch', 'tipCol', 'mini', 'jack', 'hw', 'cover', 'inst', 'bpu', 'bpole', 'fretless'])];
 const { PI, sin, cos, sqrt, hypot, abs, min, max } = Math, TAU = PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- helpers ----
@@ -143,8 +143,11 @@ const led = () => once('led', () => new THREE.MeshPhysicalMaterial({ name: 'led'
 // ---- pickups. Local frame: x along the pickup, y to the neck, z = 0 at its top face ----
 const ROW = 8.85;                                              // from the middle of a humbucker to its rows of poles
 const shutUp = s => /^(active|fishman)/.test(s.pu), HARD = /^(black|white|red)$/;      // pickups that come closed as sets; covers of plastic, the others are plated
+// Of a bass: a P is split in two, a J has ears on its long sides, a soapbar is a closed box. r: corners of the cover, deep: height of its sides
+const BASS = { p: { r: 1.8, deep: 13.7 }, j: { r: 2.8, deep: 15 }, soap: { r: 2.4, deep: 19 } };
 // bar: the long closed pickup for 7 strings and more, with its mounting screw in a notch at each end. hang: what holds it: the pickguard, a ring, the bridge plate of a Tele, the body or its own two screws (bar)
 function pickup(s, L, p) {
+  if (BASS[p.kind]) return { ...p, r: BASS[p.kind].r, bass: true, hang: 'own' };
   const twin = p.kind === 'humbucker', shut = shutUp(s), small = !twin && !shut && s.rods !== 'magnet-rods';      // small: a humbucker in the size of a single coil
   const style = p.tele && !(small && p.role === 'neck') ? 'tele ' + p.role : !twin ? 'single' : !shut ? s.puCover : s.pu === 'fishman-style' ? s.fluence : 'active', core = style.startsWith('open-core'), open = core || style === 'uncovered-open-coils', span = (L.n - 1) * 10.3;
   const bar = twin && shut && !core && (L.n > 7 || L.n === 7 && s.mount === 'direct-mount' && HARD.test(s.puSolid)), [len, wid, r] = { 'tele neck': [66, 14.4, 7.2], 'tele bridge': [73, 21, 10.5] }[style] || (bar ? [12.5 * L.n + 1.6, 37.6, 3.4] : open ? [span + 17.4, 35.1, 3.2] : twin ? [span + 18.8, 38.2, 3.2] : [span + 18.6, 17.8, 8.9]);
@@ -156,8 +159,16 @@ const notched = (len, wid, r, w = 3.7) => ends(rect(len, wid, r), e => [[e * len
 const opening = ({ len, wid, r }, gap) => rect(len + 2 * gap, wid + 2 * gap, r + gap);
 // Cavity: tight around the pickup, with a round well for the mounting screw at each end when it is screwed to the body
 function well(p) {
+  if (p.bass) return bassShape(p, .8);
   const { twin, len, wid } = p, a = len / 2 + 1.2, b = wid / 2 + 1.2, q = opening(p, 1.2); if (p.hang !== 'body') return q; if (!twin) return slot(b * 2, b - a - 8, 0, a + 8 - b, 0, 18);
   return ends(q, e => Array.from({ length: 19 }, (_, i) => { const t = (i / 18 - .5) * 2.92; return [e * (a - .9 + 8.3 * cos(t)), e * 8.3 * sin(t)]; }));
+}
+// Outline of a bass pickup with its ears, gap wider all round
+function bassShape({ kind, len, wid, r, ear }, gap = 0) {
+  const q = rect(len + 2 * gap, wid + 2 * gap, r + gap), R = 5.7 + gap, k = q.length / 2; if (kind === 'soap') return q;
+  if (kind === 'p') { const x = len / 2 - 1.05, a = Math.acos((1.05 + gap) / R); return ends(q, e => Array.from({ length: 15 }, (_, i) => { const t = (i / 7 - 1) * a; return [e * (x + R * cos(t)), e * R * sin(t)]; })); }
+  const y = wid / 2 - 1.05, bump = (x, e) => { const a = Math.asin((1.05 + gap) / R); return Array.from({ length: 15 }, (_, i) => { const t = a + (PI - 2 * a) * i / 14; return [x + e * R * cos(t), e * (y + R * sin(t))]; }); };
+  return [...q.slice(0, k), ...bump(ear, 1), ...bump(-ear, 1), ...q.slice(k), ...bump(-ear, -1), ...bump(ear, -1)];
 }
 // Ring round a pickup: a plain frame, or the metal one on the owner's guitars, with an ear at each corner
 function bezel(s, { len, wid }) {
@@ -194,8 +205,31 @@ function lobes(len, wid) {
   const r = .275 * wid, x = len / 2 - r, y = wid / 2 - r, a = Math.asin(y / r), arc = (cx, cy, u, v) => Array.from({ length: 13 }, (_, i) => [cx + r * cos(u + (v - u) * i / 12), cy + r * sin(u + (v - u) * i / 12)]);
   return [...arc(x, -y, -PI / 2, a), ...arc(x, y, -a, PI / 2), ...arc(-x, y, PI / 2, PI + a), ...arc(-x, -y, PI - a, 1.5 * PI)];
 }
+function addBassPickup(b, s, L, p) {
+  const { kind, len, wid, r, ear } = p, { deep } = BASS[kind], M = seat(under(L, p, kind === 'soap' ? 4 : 3.4), p.x, p.Y), screw = metal(s.hw, 'polished'), rods = metal('steel', 'satin');
+  if (kind === 'soap') {                                       // sealed box with a round pit for the mounting screw at each end, open to the outside
+    const black = plastic('#17171a', { gloss: .34, coat: .15 }), x = p.screws / 2, R = 3.1, a = .56, pits = ends(rect(len, wid, r), e => [[e * len / 2, -e * R * sin(a)], ...Array.from({ length: 21 }, (_, i) => { const t = -a - (2 * PI - 2 * a) * i / 20; return [e * (x + R * cos(t)), e * R * sin(t)]; }), [e * len / 2, e * R * sin(a)]]);
+    b.add(black, slab(pits, 5.4, { bevel: [0, .75], corner: .2, seg: 4 }), at(M, 0, 0, -5.4)); b.add(black, slab(rect(len, wid, r), deep - 5.4, { bevel: 0 }), at(M, 0, 0, -deep)); for (const e of [-1, 1]) b.screw(screw, at(M, e * x, 0, -3.6, { rz: e }), 2.7, 'phillips', 'button', 1.8);
+    return;
+  }
+  const black = plastic('#121214', { gloss: .55 }), low = -5.6; b.add(black, slab(rect(len, wid, r), deep, { bevel: [0, .6], seg: 4 }), at(M, 0, 0, -deep));
+  b.add(black, slab(bassShape(p), deep + low, { bevel: [0, .5] }), at(M, 0, 0, -deep));
+  for (const [x, y] of kind === 'p' ? [[len / 2 + 1.5, 0], [-len / 2 - 1.5, 0]] : [1, -1].flatMap(e => [[ear, e * 11.56], [-ear, e * 11.56]])) b.screw(screw, at(M, x, y, low + 1.5, { rz: x + y }), 2.35, 'phillips', 'button', 1.5);
+  const X = kind === 'p' ? Array.from({ length: p.rods }, (_, i) => (i - (p.rods - 1) / 2) * p.gap) : poleX(L, p, 0).flatMap(x => [x - 3.75, x + 3.75]);      // two for each string
+  for (const [i, x] of X.entries()) {
+    if (kind === 'j' && s.bpole === 'hex-screws') { b.add(cavity(), lathe([[2.75, .02], [2.35, .02]], 32), at(M, x)); b.screw(metal('black', 'satin'), at(M, x, 0, .12, { rz: i * 1.3 }), 2.3, 'hex', 'set', .12); }
+    else { b.add(cavity(), lathe([[2.7, .02], [2.4, .02]], 32), at(M, x)); b.add(rods, remap(lathe([[2.55, -1], [2.55, .3], [0, .34]], 36, .25), (u, v) => [u, v]), at(M, x)); }
+  }
+}
+// Box for the battery of active pickups, let into the back: a frame with four screws, a lid with a latch at its lower end
+function addBattery(b, s, { x, Y, w, h }, surf) {
+  const black = plastic('#151517', { gloss: .4 }), M = seat(surf.back, x, Y, 0, -1); b.add(black, slab(rect(w, h, 3.4), 2, { bevel: [0, .7], holes: [rect(w - 15, h - 13, 2)], inner: [0, .3], seg: 4 }), M); b.add(cavity(), slab(rect(w - 14, h - 12, 1), .1, { bevel: 0 }), at(M, 0, 0, .05));
+  b.add(black, slab(rect(w - 15.8, h - 13.8, 1.7), 1.7, { bevel: [0, .5], seg: 4 }), M); const e = at(M, 0, -h / 2 + 11.4, 1.7); b.add(black, slab(rect(13, 5, 1.2), 1.1, { bevel: [0, .5] }), e); for (let i = -2; i < 3; i++) b.add(black, slab(rect(11, .5, .2, 0, i * .85), .25, { bevel: [0, .1] }), at(e, 0, 0, 1.05));
+  for (const u of [-1, 1]) for (const v of [-1, 1]) b.screw(metal('black', 'satin'), at(M, u * (w / 2 - 3.9), v * (h / 2 - 3.7), 2.5, { rz: u + 2 * v }), 2.1, 'phillips', 'button', .7);
+}
 const plateTop = s => /6-saddles/.test(s.bridge) ? 2.4 : 1.4;      // of a Tele bridge
 function addPickup(b, s, L, p, surf) {
+  if (p.bass) return addBassPickup(b, s, L, p);
   const { len, wid, span, twin, shut, small, core, bar, style, open, hang } = p, fishman = s.pu === 'fishman-style', deck = style === 'tele bridge', M = deck ? place(p.x, p.Y, plateTop(s) + 4.2, { rz: p.angle }) : seat(under(L, p, p.role === 'neck' ? 3.3 : 2.8), p.x, p.Y, p.angle), hw = metal(s.hw, 'polished'), black = plastic('#101012', { gloss: .7 }), nickel = metal('nickel', 'brushed'), out = p.role === 'bridge' ? -1 : 1;
   const old = o => s.aged === 'aged' && !!o.age, vinyl = (o, gloss) => old(o) ? plastic(yellowed(o.c[0]), { gloss: gloss - .32 }) : plastic(o.c[0], { gloss });
   // g: a shape d high, its top at z and its middle at y. Patterns carry on over the edges and from bobbin to bobbin
@@ -301,6 +335,7 @@ function knob(b, s, M, spin, flat) {
   b.add(metal('steel'), lathe([[6.6, 0], [6.6, .5], [3, .6], [3, z0 + .4]], 40), m);
   if (/numbered/.test(k)) return numbered(b, s, m, z0);
   if (/metal/.test(k)) { const inlay = /abalone/.test(k) ? 'abalone' : /pearl/.test(k) && 'pearl'; return metalKnob(b, s, m, z0 - .2, flat || inlay, inlay); }
+  if (k === 'black-ribbed') { const mat = plastic('#161618', { gloss: .3 }); b.add(mat, knurled(9.3, 13.4, { type: 'straight', pitch: 2.1, depth: .85, ends: .5 }), at(m, 0, 0, z0)); return b.add(mat, remap(lathe([[9.1, z0 + 12.7], [9.3, z0 + 13.3], [9.2, z0 + 14.6, 1], [7.6, z0 + 16.3, 2.2], [0, z0 + 16.5]], 72, .4), (x, y) => [x, y]), m); }
   if (k === 'black-no-line') return b.add(metal('black', 'satin'), lathe([[2, z0], [8.7, z0], [9.3, z0 + .6], [9.05, 14.6], [8.75, 15.5], [7.9, 16.1], [5, 16.35], [0, 16.45]], 80, .7), m);
   if (/plastic/.test(k)) {
     const m1 = plastic(opt(s, 'knob').c[0], { gloss: .78 });
@@ -313,11 +348,11 @@ function knob(b, s, M, spin, flat) {
 }
 // Two knobs on one axis, a flat one with a slimmer one on top
 function stacked(b, s, M, spin) {
-  const k = s.knob, c = opt(s, 'knob').c?.[0], wood = /tamarind|ebony/.test(k), mat = wood ? woodMaterial(k === 'ebony' ? k : Object.keys(WOODS).find(w => /tamarind/.test(w)), { region: [-28, -28, 56, 56], finish: 'satin', ppm: 22 }) : k === 'black-no-line' ? metal('black', 'satin') : c ? plastic(c, { gloss: .78 }) : bright(s);
+  const k = s.knob, c = opt(s, 'knob').c?.[0], wood = /tamarind|ebony/.test(k), mat = wood ? woodMaterial(k === 'ebony' ? k : Object.keys(WOODS).find(w => /tamarind/.test(w)), { region: [-28, -28, 56, 56], finish: 'satin', ppm: 22 }) : k === 'black-no-line' ? metal('black', 'satin') : k === 'black-ribbed' ? plastic(c, { gloss: .3 }) : c ? plastic(c, { gloss: .78 }) : bright(s);
   b.add(metal('steel'), lathe([[6.6, 0], [6.6, .5], [3, .6], [3, 1.2]], 40), M);
   [[9.7, .8, 6.4], [6.4, 8, 9.4]].forEach(([r, z0, h], i) => {
-    const m = at(M, 0, 0, z0, { rz: spin + i }), g = wood ? lathe([[2, 0], [r - .6, 0], [r, .6], [r, h - .6]], 64, .3) : knurled(r, h, c ? { type: 'straight', pitch: 1.1, depth: .3, ends: .4 } : { pitch: 1.15, depth: .33, ends: .5 });
-    b.add(mat, g, m); b.add(mat, remap(lathe([[r - .1, h - .75], [r - .7, h - .1], [r - 1.4, h + .1], [0, h + .25]], 64, .3), (x, y) => [x, y]), m); if (i && !/no-line/.test(k)) b.add(plastic(c && !/black/.test(k) || !c && !wood && !/black/.test(s.hw) ? '#17171a' : '#eeece4'), slab(slot(.65, 0, -1.6, 0, 1.6), .2, { bevel: [0, .05] }), at(m, 0, 3.2, h + .07));
+    const m = at(M, 0, 0, z0, { rz: spin + i }), g = wood ? lathe([[2, 0], [r - .6, 0], [r, .6], [r, h - .6]], 64, .3) : knurled(r, h, c ? k === 'black-ribbed' ? { type: 'straight', pitch: 2.1, depth: .8, ends: .5 } : { type: 'straight', pitch: 1.1, depth: .3, ends: .4 } : { pitch: 1.15, depth: .33, ends: .5 });
+    b.add(mat, g, m); b.add(mat, remap(lathe([[r - .1, h - .75], [r - .7, h - .1], [r - 1.4, h + .1], [0, h + .25]], 64, .3), (x, y) => [x, y]), m); if (i && !/no-line|ribbed/.test(k)) b.add(plastic(c && !/black/.test(k) || !c && !wood && !/black/.test(s.hw) ? '#17171a' : '#eeece4'), slab(slot(.65, 0, -1.6, 0, 1.6), .2, { bevel: [0, .05] }), at(m, 0, 3.2, h + .07));
   });
 }
 const arc = (x, y, r, a, b, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [x + r * cos(t), y + r * sin(t)]; });
@@ -489,16 +524,17 @@ export function build(s, L, surf) {
   L.knobs.forEach((k, i) => (s.controls === '2s' && i ? stacked : knob)(b, s, on(k, 0), /numbered/.test(s.knob) ? [0, .1, -.07, .05][i] : [-.7, .5, 2.2, -1.9][i], s.shape === 'telecaster'));
   if (L.switch.type !== 'none') addSwitch(b, s, L, on(L.switch, L.switch.angle));
   L.minis.forEach((m, i) => addMini(b, s, on(m, L.switch.angle), i));
-  addJack(b, s, L, surf); for (const c of L.covers) addCover(b, s, L, surf, c);
+  addJack(b, s, L, surf); for (const c of L.covers) addCover(b, s, L, surf, c); if (L.battery) addBattery(b, s, L.battery, surf);
   return b.into(new THREE.Group());
 }
 // Holes the body needs. bridges.js cuts the one for the bridge pickup of a Tele
 export const rings = (s, L) => L.pickups.map(p => pickup(s, L, p)).filter(p => p.hang === 'ring').map(p => turn(p, bezel(s, p)));      // outlines of the pickup rings, for the test
 export function routes(s, L) {
-  const out = L.pickups.map(p => pickup(s, L, p)).filter(p => p.hang !== 'plate').map(p => ({ side: 'top', outline: turn(p, well(p)), depth: 18 }));
+  const out = L.pickups.map(p => pickup(s, L, p)).filter(p => p.hang !== 'plate').map(p => ({ side: 'top', name: p.kind === 'p' && 'split pickup', outline: turn(p, well(p)), depth: 18 }));      // the halves of a split one share a cavity
   if (blade(L)) out.push({ side: 'top', outline: turn(L.switch, skin(L, L.switch) ? rect(49, 11, 2) : slot(1.5, -13.2, 0, 13.2, 0)), depth: 14 });
   if (L.jack.type === 'top') out.push({ side: 'top', outline: turn(L.jack, grow(boatLines().Q, 1.4)), depth: 18.5, painted: false });
   if (L.jack.type === 'back') out.push({ side: 'back', name: 'jack', outline: turn(L.jack, grow(jackLines().Q, .9)), depth: 18.5 });
   for (const c of L.covers) out.push({ side: 'back', outline: grow(c.outline, GAP), depth: 2 });
+  if (L.battery) out.push({ side: 'back', name: 'battery', outline: rect(L.battery.w - 4, L.battery.h - 4, 2, L.battery.x, L.battery.Y), depth: 14 });
   return out;
 }

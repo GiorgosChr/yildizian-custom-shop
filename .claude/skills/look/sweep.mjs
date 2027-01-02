@@ -1,7 +1,7 @@
 // Builds every option on every body that has it and reports errors, broken geometry and options nobody can reach.
-// node .claude/skills/look/sweep.mjs [group ids, e.g. top finish neck]   no ids: everything. random: 400 random combinations. WITH='relic=heavy' in front: every build with these changes, WITH='shape=boden&build=headless': only this body
+// node .claude/skills/look/sweep.mjs [group ids, e.g. top finish neck]   no ids: everything. random: 400 random combinations. WITH='relic=heavy' in front: every build with these changes, WITH='shape=boden&build=headless': only this body. N=3 in front: gentler, on a busy computer
 import { harness, finish } from './lib.mjs';
-const only = process.argv.slice(2), WITH = Object.fromEntries(new URLSearchParams(process.env.WITH || '')), N = 6, t0 = Date.now(), seed = t0 % 1e6 + 1;
+const only = process.argv.slice(2), WITH = Object.fromEntries(new URLSearchParams(process.env.WITH || '')), N = +process.env.N || 6, t0 = Date.now(), seed = t0 % 1e6 + 1;
 const all = await Promise.all(Array.from({ length: N }, async (_, w) => {
   const p = await harness(); let now = ''; await p.exposeFunction('mark', s => { now = s; }); const errors = []; p.on('pageerror', e => errors.push(now + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(now + ': ' + m.text().slice(0, 300)); });
   const r = await p.evaluate(async ([w, N, only, WITH, seed]) => {
@@ -19,7 +19,7 @@ const all = await Promise.all(Array.from({ length: N }, async (_, w) => {
     // each option on every body where it can be chosen, a wood or colour only on one of them; sorted by body, so that little has to be built again
     const plan = () => {
       const on = (g, o, k, far) => { const r = []; for (let i = 0; i < bodies.length; i++) { const b = bodies[(k + i) % bodies.length], s = reach(g, o, b, far); if (s) r.push([`${g.id}=${o.id} (${b.id})`, s]); if (s && /wood|swatch/.test(g.ui)) break; } return r; };
-      return all.filter(g => !only.length || only.includes(g.id)).flatMap(g => g.opts.map((o, k) => [g, o, k])).filter((_, k) => k % N === w).flatMap(([g, o, k]) => { let r = on(g, o, k); if (!r.length) r = on(g, o, k, true); if (!r.length && !WITH.shape) out.bad.push(`${g.id}=${o.id} cannot be reached`); return r; }).sort(([, a], [, b]) => a.shape.localeCompare(b.shape) || a.build.localeCompare(b.build));
+      return all.filter(g => !only.length || only.includes(g.id)).flatMap(g => g.opts.map((o, k) => [g, o, k])).filter((_, k) => k % N === w).flatMap(([g, o, k]) => { let r = on(g, o, k); if (!r.length) r = on(g, o, k, true); if (!r.length && !WITH.shape && !bodies.some(b => b.also[g.id] === o.id)) out.bad.push(`${g.id}=${o.id} cannot be reached`); return r; }).sort(([, a], [, b]) => a.shape.localeCompare(b.shape) || a.build.localeCompare(b.build));
     };
     for (const [name, s] of random ? walk(400).filter((_, k) => k % N === w) : plan()) {
       await mark(name); const t = performance.now();

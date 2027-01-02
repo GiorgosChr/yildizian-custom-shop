@@ -1,5 +1,6 @@
 // Outlines of the headstocks with their tuner posts, and of the ends of headless necks, in the frame of layout.js. No three.js here: the Node test loads this file.
 import { HEADS } from './shapes.js';
+import { isBass } from './data.js';
 
 // Open polyline through [x, y, r]: every corner becomes a circular arc of radius r (mm), reduced where the edges are too short
 export function fillet(p, step = 6) {
@@ -35,20 +36,21 @@ export function spline(a, step = .8) {
 const deg = Math.PI / 180, KIND = {
   'strat-style': { key: 'strat', thickness: 14.3, faceZ: 0, tilt: 0 }, 'tele-style': { key: 'tele', thickness: 14.3, faceZ: 0, tilt: 0 }, 'rg-style': { key: 'rg', thickness: 13.5, faceZ: 4, tilt: 13 * deg },
   'yildizian-curved': { key: 'y1', thickness: 14.3, faceZ: 2, tilt: 0 }, 'yildizian-angular': { key: 'y2', thickness: 14, faceZ: 4, tilt: 4.5 * deg }, 'yildizian-pointed': { key: 'y3', thickness: 14, faceZ: 4, tilt: 11.2 * deg }, 'kyber-style': { key: 'kyber', thickness: 14, faceZ: 4, tilt: 10 * deg },
+  'yildizian-bass': { key: 'y4', thickness: 14.3, faceZ: 2, tilt: 0, close: .92 },
 };
 export function headLayout(s, n, nut) {
   const { key, ...kind } = KIND[s.head], H = HEADS[key], f = s.reverse === 'reversed' ? -1 : 1, up = nut.Y - 647.7, at = ([x, Y]) => [f * x, Y + up];
-  // For another number of strings the side of the tuners grows by one tuner each, and both ends of that side follow the width of the nut
-  const Q = Array.from({ length: H.posts.length / 2 }, (_, i) => [H.posts[2 * i], H.posts[2 * i + 1]]), a = Q[0], z = Q.at(-1), wide = nut.half - (H.half || 21.4), k = n - Q.length, step = (z[1] - a[1]) / (Q.length - 1);
-  const grow = ([x, Y]) => { const t = Math.min(1, Math.max(0, (Y - a[1]) / (z[1] - a[1]))), c = a[0] + 14 + (z[0] - a[0]) * t, side = Math.min(1, Math.max(0, (c + 8 - x) / 16)); return [x + wide * (1 - side * (2 - 2 * t)), Y + k * step * t]; };
-  const outline = spline(H.outline, 1).map(grow).map(at), p = (k ? Array.from({ length: n }, (_, i) => [a[0] - wide + (z[0] - a[0] + 2 * wide) * i / (n - 1), a[1] + i * step]) : Q.map(grow)).map(at), axis = Math.atan2(p.at(-1)[1] - p[0][1], p.at(-1)[0] - p[0][0]) - Math.PI / 2;
+  // For another number of strings the side of the tuners grows by one tuner each, and both ends of that side follow the width of the nut. close: with more strings the tuners stand closer together by this factor
+  const Q = Array.from({ length: H.posts.length / 2 }, (_, i) => [H.posts[2 * i], H.posts[2 * i + 1]]), a = Q[0], z = Q.at(-1), wide = nut.half - (H.half || 21.4), k = n - Q.length, step = (z[1] - a[1]) / (Q.length - 1), pitch = step * (k > 0 && kind.close || 1), taller = k * step - (n - 1) * (step - pitch);
+  const grow = ([x, Y]) => { const t = Math.min(1, Math.max(0, (Y - a[1]) / (z[1] - a[1]))), c = a[0] + 14 + (z[0] - a[0]) * t, side = Math.min(1, Math.max(0, (c + 8 - x) / 16)); return [x + wide * (1 - side * (2 - 2 * t)), Y + taller * t]; };
+  const outline = spline(H.outline, 1).map(grow).map(at), p = (k ? Array.from({ length: n }, (_, i) => [a[0] - wide + (z[0] - a[0] + 2 * wide) * i / (n - 1), a[1] + i * pitch]) : Q.map(grow)).map(at), axis = Math.atan2(p.at(-1)[1] - p[0][1], p.at(-1)[0] - p[0][0]) - Math.PI / 2;
   if (f < 0) { outline.reverse(); p.reverse(); }                            // reversed: the treble string has the post nearest the nut
   return { key, reversed: f < 0, ...kind, outline, posts: p.map(([x, Y]) => ({ x, Y, side: -f, axis })), length: Math.max(...outline.map(q => q[1])) - nut.Y };
 }
 
 // ---- headless necks ----
 // Smooth curve through the points (Catmull-Rom), its ends included
-const curve = p => p.slice(1).flatMap((b, i) => { const a = p[i], o = p[i - 1] || a, c = p[i + 2] || b; return [0, .25, .5, .75].map(t => [0, 1].map(k => { const m0 = (b[k] - o[k]) / 2, m1 = (c[k] - a[k]) / 2; return a[k] + t * m0 + t * t * (3 * (b[k] - a[k]) - 2 * m0 - m1) + t ** 3 * (2 * (a[k] - b[k]) + m0 + m1); })); }).concat([p.at(-1)]);
+export const curve = p => p.slice(1).flatMap((b, i) => { const a = p[i], o = p[i - 1] || a, c = p[i + 2] || b; return [0, .25, .5, .75].map(t => [0, 1].map(k => { const m0 = (b[k] - o[k]) / 2, m1 = (c[k] - a[k]) / 2; return a[k] + t * m0 + t * t * (3 * (b[k] - a[k]) - 2 * m0 - m1) + t ** 3 * (2 * (a[k] - b[k]) + m0 + m1); })); }).concat([p.at(-1)]);
 
 // Mini Kyber style, traced from the real one: mm outside the neck edge and mm behind the string lock, from the bass edge round the horn; the last run gives the way across from the tip to the corner as 0..1
 const KYBER = {
@@ -68,16 +70,22 @@ const FLARE = 2.6, SHORT = 6.7;                                           // the
 
 // nut: { half, bass: Y, treble: Y, Y }. Outlines run from the bass edge of the neck round the tip to the treble edge. base: Y where the headpiece starts, k: its slope, lock: its length
 // short: the neck ends under the LowPro
-// wave: join: where the head starts beside the nut, step: where the fretboard drops to the slab, slab: outline of the slab (join and step: mm behind the nut)
+// block: the back gets flat between start and join, the sides flare as far as the headpiece, 3.3 mm longer than that (mm behind the nut)
+// wave: join: where the head starts beside the nut. wave and flush: step: where the fretboard drops to the slab, slab: outline of the slab (join and step: mm behind the nut)
+// A bass headpiece is a little wider than the neck at the nut, so the wood gets wider under it: broad
 export function tipLayout(s, n, nut) {
-  const w = nut.half, slope = (nut.treble - nut.bass) / (2 * w), low = s.hpiece === 'hipshot-lowpro', style = low ? 'short' : { flush: 'flush', 'mini-kyber-style': 'kyber' }[s.tip] || 'wave', late = s.nut === 'zero-fret' ? 2.6 : 0, lock = low ? 9.5 : 25.4;
+  const w = nut.half, slope = (nut.treble - nut.bass) / (2 * w), low = s.hpiece === 'hipshot-lowpro', style = low ? 'short' : { flush: 'flush', 'mini-kyber-style': 'kyber', 'yildizian-style': 'block' }[s.tip] || 'wave', late = s.nut === 'zero-fret' ? 2.6 : 0, lock = low ? 9.5 : isBass(s) ? 31.2 : 25.4, more = low ? 0 : lock - 25.4, broad = w + (isBass(s) ? .9 : 0), step = late + 4.9;
   if (style === 'kyber') {                                                 // straight across, whatever the slant of the nut
-    const base = Math.max(nut.bass, nut.treble) + (late ? 7.2 : 5), flat = dense(fillet(kyber(w).map(([x, y, r]) => [x, y > 0 ? y + 5 : y, r]), 8));      // 5 mm longer than the real one, whose string lock is shorter
-    return { style, w, back: -11.5, outline: flat.map(([x, y]) => [x, base + y]), base, k: 0, lock, length: base - nut.Y + 65 };
+    const base = Math.max(nut.bass, nut.treble) + (late ? 7.2 : 5), flat = dense(fillet(kyber(broad).map(([x, y, r]) => [x, y > 0 ? y + 5 + more : y, r]), 8));      // longer than the real one, whose string lock is shorter
+    return { style, w, back: -11.5, outline: flat.map(([x, y]) => [x, base + y]), base, k: 0, lock, length: base - nut.Y + 65 + more };
   }
-  const g = late + 5, at = ([x, y]) => [x, nut.Y + y + slope * x], common = { style, back: style === 'wave' ? -14.8 : -11.5, base: nut.Y + late + 5.4, k: slope, lock };      // g: room for the block, which is longer than Strandberg's string locks
-  if (style !== 'wave') { const length = low ? late + 5.3 + lock : 31 + g / 2, r = low ? 0 : 2; return { ...common, outline: dense(fillet([[-w, 0, 0], [-w, length, r], [w, length, r], [w, 0, 0]], 8)).map(at), length }; }
+  const g = late + 5 + more, at = ([x, y]) => [x, nut.Y + y + slope * x], common = { style, back: style === 'wave' ? -14.8 : -11.5, base: nut.Y + late + 5.4, k: slope, lock };      // g: room for the block, which is longer than Strandberg's string locks
+  if (style === 'block') {                                                 // as on the owner's headless bass
+    const start = late - 9, join = late + .9, length = late + 5.4 + lock + 3.3, W = w + 4.1, end = [[w, start, 0], [w, late - 4, 60], [W, late + 27, 60], [W, length, 6.5]];
+    return { ...common, back: -13.2, start, join, outline: dense(fillet([...end.map(([x, y, r]) => [-x, y, r]), ...end.reverse()], 8)).map(at), length };
+  }
+  if (style !== 'wave') { const length = low ? late + 5.3 + lock : 31 + (g + more) / 2, line = (from, r) => dense(fillet([[-w, from, 0], ...(broad > w ? [[-broad, from + 9, 30]] : []), [-broad, length, r], [broad, length, r], ...(broad > w ? [[broad, from + 9, 30]] : []), [w, from, 0]], 8)).map(at); return { ...common, outline: line(0, low ? 0 : 2), length, ...!low && { step, slab: line(step - 1.7, 2) } }; }
   const join = 6.2 + late, end = (half, back, r) => { const c = curve(WAVE.map(([x, y]) => [x * half, y + g - back])); return c.map((p, i) => [...p, i === 0 ? r[0] : i === c.length - 1 ? r[1] : 0]).filter((p, i) => !i || i === c.length - 1 || half - Math.abs(p[0]) > (p[0] < 0 ? 2.2 : .9)); };      // no points inside the rounded corners
-  const flat = dense(fillet([[-w - FLARE, join, 0], ...end(w + .2, 0, [2, .6]), [w + FLARE, join, 0]], 8)), slab = dense(fillet([[-w, join - 3, 0], ...end(w, SHORT, [1.3, .5]), [w, join - 3, 0]], 8));
-  return { ...common, outline: flat.map(at), slab: slab.map(at), join, step: late + 4.9, length: Math.max(...flat.map(q => q[1])) };
+  const flat = dense(fillet([[-w - FLARE, join, 0], ...end(broad + .2, 0, [2, .6]), [w + FLARE, join, 0]], 8)), slab = dense(fillet([[-w, join - 3, 0], ...(broad > w ? [[-broad, join + 6, 30]] : []), ...end(broad, SHORT, [1.3, .5]), ...(broad > w ? [[broad, join + 6, 30]] : []), [w, join - 3, 0]], 8));
+  return { ...common, outline: flat.map(at), slab: slab.map(at), join, step, length: Math.max(...flat.map(q => q[1])) };
 }

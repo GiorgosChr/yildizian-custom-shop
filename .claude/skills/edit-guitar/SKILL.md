@@ -14,7 +14,7 @@ description: Change how the guitar looks or what can be chosen. Add, change or r
 1. **`js/data.js`**: add it to its group in `SECTIONS`, or add a group with `G(id, label, ui, options, extras)`.
    - `ui` is `chips`, `swatch` (every option needs a colour or a wood), `wood`, `select`, `range` (a slider, needs `min` and `max`) or `color`.
    - Options can be written `'Name #hex #hex; Name'`. The id is the slug of the name.
-   - Extras of a group: `def`, `when: s => …` (when it is shown), `hint`, `min` and `max`. Extras of an option: `when`, `also: { group: 'id' }` (set together with it), `from` (its thumbnail copies the choice of another group), `section` (its thumbnail is a cut through the neck, drawn by `sectionSwatch` in neck.js).
+   - Extras of a group: `def`, `when: s => …` (when it is shown), `hint`, `min` and `max`. Extras of an option: `when`, `also: { group: 'id' }` (set together with it), `from` (its thumbnail copies the choice of another group), `section` (its thumbnail is a cut through the neck, drawn by `sectionSwatch` in neck.js), `outline` (its thumbnail is the outline of these options, drawn by `outlineSwatch` in layout.js), `label` (what screen readers hear instead of the name).
    - The `def` of a new group must look like the guitar did before, because every saved link gets it.
 2. **`deps`** of the part that draws it, or `FINISH_KEYS` in finish.js if it changes the lacquer or wood of the body.
 3. **The part**: use it in `build`. If it cuts into the body, return the hole from `routes()`.
@@ -56,10 +56,10 @@ Colours go in `TRANS`, `BURSTS`, `SOLIDS`, `METALS`, `SPARKLES` or `SPECIALS`. T
 ## A part
 
 - Its position belongs in `js/layout.js`, never in the part itself.
-- A bridge is `BR(name, front, back, half, { arm, lock, tele })` in data.js: in mm from the saddles to its front and back edge, its half width, and whether it has an arm, a locking nut or a Tele plate. Pickguard, pickups and covers are placed from these. Its model goes into bridges.js.
-- Contours: `CARVE` in surface.js holds the line where each one starts, the sliders (`armCut`, `bellyCut`, `edgeSize`) how deep it goes. `MODELS` sets the usual depth of each body.
+- A bridge is `BR(name, front, back, half, { arm, lock, tele, most, less, bass })` in data.js: in mm from the saddles to its front and back edge, its half width, and whether it has an arm, a locking nut or a Tele plate, for how many strings it is sold, and whether it is for headless guitars or for basses. Pickguard, pickups and covers are placed from these. Its model goes into bridges.js, or less.js if it is headless.
+- Contours: `CARVE` in surface.js holds the line, circle or planes where each one starts, the sliders (`armCut`, `bellyCut`, `edgeSize`) how deep it goes. `MODELS` sets the usual depth of each body. Facets that belong to a shape and have no slider are in `FACETS`, a heel that gets thinner in `THIN` or `TAPER`. test.mjs checks that at least 3 mm of wood is left between front and back.
 - Lettering is `logo(name, width)` from logos.js with `engraved(hardware colour)` on metal; it lies flat and faces +z. Trace a new logo from the maker's own picture. The logo on the headstock has its place in `LOGO` (neck.js), and test.mjs checks that it keeps clear of the edge and the tuners.
-- A body shape needs an outline in `SHAPES`, places in `SPOTS` (layout.js), an edge and carving (surface.js), a set of parts in `MODELS` and, if it has one, a pickguard in `GUARDS`. A headstock needs an outline and the tuner posts in `HEADS` (shapes.js).
+- A body shape needs an outline in `SHAPES`, places in `SPOTS` (layout.js), an edge and carving (surface.js), a set of parts in `MODELS` and, if it has one, a pickguard in `GUARDS`. If it was traced from one with more than six strings, say so in `TRACED` (layout.js). A headstock needs an outline and the tuner posts in `HEADS` (shapes.js), its thickness in head.js, and in neck.js a place for the logo (`LOGO`, and `BESIDE` for necks with dark strips) and for the truss rod slot (`SLOT`).
 - parts.js has the shapes: `slab`, `lathe`, `loft`, `tube`, `knurled`, `spring`, `screw`. Collect them with `batch()`, which merges them into one mesh per material.
 - Give every edge a small radius (`bevel`); a perfectly sharp edge catches no light and looks fake.
 

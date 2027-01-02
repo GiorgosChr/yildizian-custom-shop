@@ -1,6 +1,7 @@
 // Bridges by Hipshot, Gotoh, Floyd Rose and EverTune after the makers' drawings and photos: plates, saddles, tremolo blocks, arms, string-through ferrules.
 // y counts from the end of the scale towards the nut, z from the top of the body.
 import * as THREE from 'three';
+import { isBass } from './data.js';
 import { metal, plastic, cavity, engraved } from './materials.js';
 import { slab, rect, circle, slot, lathe, knurled, tube, bend, spring, warp, rounded, place } from './parts.js';
 import { logo } from './logos.js';
@@ -49,7 +50,7 @@ const cushion = (outline, t, wide, high, { holes = [], inner = .5 } = {}) => sla
 
 const STAGGER = [4.7, 3.8, 2.9, 1.9, 1, 2.2, 1.2, .2];                     // how far each saddle sits behind the scale length for the intonation, of eight strings from the lowest up
 function context(s, L, surf) {
-  const e = (L.n - 6) * 5.25, P = L.strings.map((t, i) => { const y = -STAGGER.at(i - L.n), [x, , z] = t.at(y); return { i, x, y, z, top: z - t.d / 2, d: t.d }; }), dark = s.hw === 'black', steel = metal('steel', 'polished'), black = metal('black', 'satin'), hip = /hipshot/.test(s.bridge);      // top: where the string rests on the saddle
+  const e = (L.n - 6) * 5.25, P = L.strings.map((t, i) => { const y = isBass(s) ? -1.3 * (L.n - 1 - i) : -STAGGER.at(i - L.n), [x, , z] = t.at(y); return { i, x, y, z, top: z - t.d / 2, d: t.d }; }), dark = s.hw === 'black', steel = metal('steel', 'polished'), black = metal('black', 'satin'), hip = /hipshot/.test(s.bridge);      // top: where the string rests on the saddle
   const body = metal(s.hw, s.hw === 'white' || dark && hip ? 'satin' : 'polished'), own = dark ? black : s.hw === 'gold' ? body : steel;      // Hipshot anodises its black parts, the others' are glossy
   return { s, L, surf, P, e, o: x => x + sign(x) * e, dark, body, steel, black, own, spring: dark ? black : metal('nickel', 'satin'), raw: metal('steel', 'satin'), sign: (b, name, width, m, ink = engraved(s.hw)) => b.add(ink, logo(name, width), m) };      // own: screws in the colour of the bridge. The drawings are for six strings: e is how much wider each half is with more, o(x) moves a place outwards by that
 }
@@ -205,6 +206,58 @@ function tele3(b, C) {
   return p => { const z = p.top - low, r = low + p.d / 2, v = p.y - y, h = t - z, a = atan2(v, h) - acos(r / hypot(v, h)); return [...rise(p), ...[1, .66, .33].map(k => [p.x, p.y - r * sin(a * k), p.z - r + r * cos(a * k)])]; };
 }
 
+// ---- bass bridges ----
+// Ball end of string i of n on its side in the frame m, in the colours that tell the strings apart, from a low B up
+const BALLS = ['#4d2a66', 'brass', '#a31c28', '#1b1b1d', '#0f6a45', 'steel'];
+export const ballEnd = (b, m, i, n) => b.add(metal(BALLS[i + (n < 5)], 'satin'), lathe([[0, -2.5], [2.9, -2.5], [2.9, -1.5, .3], [2, -.9, .4], [2, .9, .4], [2.9, 1.5, .3], [2.9, 2.5], [0, 2.5]], 32, .15), m.clone().multiply(place(0, 0, 0, { ry: UP })));
+// Roller across a saddle, from -s to s, in whose groove the string rests at height 0
+export const roller = (s, d, R = 2.42) => { const m = 1.35, deep = min(1.1, d * .3); return lathe([[0, -s], [R, -s], [R, -m, .2], [R - deep, 0, .4], [R, m, .2], [R, s], [0, s]], 40, .05).rotateY(UP).translate(0, 0, deep - R); };
+// KickAss: 82.3 x 68.25 mm for four strings, 19.05 mm wider for five. Plate with a channel under each string, a wall for the intonation screws, cast saddles with notched brass inserts
+function kickass(b, C) {
+  const { P, L } = C, f = 12, back = f - 68.25, wall = back + 11.3, X = P.at(-1).x + 12.6, t = 5.8, low = 3.7, g = 3.2, ys = f - 45.2, Q = steps(5.65 - X, X - 5.65, L.n).map(x => [x, ys]), side = i => i < L.n / 2 ? 1 : -1;
+  b.add(C.body, slab([[-X, back + 2, .3], [X, back + 2, .3], [X, f - .16, .8], [-X, f - .16, .8]], low, { bevel: [.2, .15] }));
+  for (let i = 0; i <= L.n; i++) {
+    const x0 = i ? P[i - 1].x + g : -X, x1 = i < L.n ? P[i].x - g : X;
+    b.add(C.body, nosed(slab([[x0, wall - 1, .1], [x1, wall - 1, .1], [x1, f, .3], [x0, f, .3]], t, { bevel: [.2, .35], corner: .4, holes: bores([Q[i]], 3.5), inner: [0, .3] }).translate(0, 0, -t), f, 3), place(0, 0, t));
+    b.screw(C.own, place(...Q[i], t + 1.15, { rz: i * 1.7 }), 3.45, 'phillips', 'button', 1.2);
+  }
+  // wall, drilled from behind: a slanted slot for the screw and, below it, the ball end
+  const block = [[X, -2.4, .1], [X, 12.8, 2.2], [-X, 12.8, 2.2], [-X, -2.4, .1]]; b.add(C.body, slab(block, 3.4, { bevel: [1.7, 0], corner: 1.8, seg: 5 }), place(0, wall, 0, TAIL)); b.add(C.body, slab(block, 7.9, { bevel: [0, 1.7], corner: 1.8, seg: 5, holes: P.map((p, i) => slot(7, p.x, 4.4, p.x + 4.3 * side(i), 8.15, 14)), inner: [0, .3] }), place(0, wall - 3.4, 0, TAIL));
+  // saddle: a ring round the pit of the insert, two shoulders on it that leave a notch in front, and between them a ramp down to the back. Its rear face reaches further back at the foot
+  const h = 8.85, H = 6.1, notch = 2.4, foot = (x, y, z) => [x, y < -5 ? y + 3.5 * z / H : y, z], ring = warp(slab([[h, -5.9, .6], [h, 4.8, 3.6], [-h, 4.8, 3.6], [-h, -5.9, .6]], H - notch, { bevel: [.3, 0], seg: 4, holes: [rect(14.6, 5.6, 1.4, 0, .5)] }).translate(0, 0, -H), foot);
+  const shoulder = [[5.15, 3.3, .3], [5.15, 4.8, .4], [h, 4.8, 3.6], [h, -5.9, .6], [4.5, -5.9, .5], [4.5, -2.3, .4], [7.3, -2.3, 1.4], [7.3, 3.3, 1.4]], sides = [1, -1].map(e => warp(slab(shoulder.map(([x, y, r]) => [e * x, y, r]), notch, { bevel: [0, .35], corner: .4, seg: 4 }).translate(0, 0, -notch), (x, y, z) => foot(y > 3 && abs(x) < 5.6 ? x + e * 1.65 * z / notch : x, y, z)));
+  const ramp = warp(profile([[-2.3, -H, .1], [-2.3, -1.6, .6], [-9.2, -H + .7, .5], [-9.2, -H, .1]], -4.8, 4.8, { bevel: 0, corner: .2 }), (x, y, z) => [x * (y < -5 ? .72 : 1), y, z]), cast = [ring, ...sides, ramp];
+  const insert = slab([[7.1, -3.6, .1], [7.1, 2.75, .4], [4.7, 2.75, .5], [0, 0, 1], [-4.7, 2.75, .5], [-7.1, 2.75, .4], [-7.1, -3.6, .1]], 3.7, { bevel: .3, corner: .35 }), brass = metal('brass', 'satin');
+  P.forEach((p, i) => {
+    const at = unit(p), v = p.top - .09 * p.d, Z = v + 1.85, dx = 3.8 * side(i), z = 8.4, rear = p.y - 20.4;
+    for (const g of cast) b.add(C.body, g, at(0, 0, Z)); b.add(brass, insert, at(0, 1.85, v, TAIL)); b.add(cavity(), slab(rect(14.4, 5.4, 1.2, 0, .5), .05, { bevel: 0 }), at(0, 0, Z - 5));
+    for (const x of [-6.3, 6.3]) { b.add(C.body, slab(rect(4.5, 3.5, .5, x, -4.1), 1, { bevel: [0, .25] }), at(0, 0, Z - .45)); b.screw(C.steel, at(x, -4.1, Z + .9, { rz: x + p.x }), 1.5, 'hex', 'set', .35); b.add(C.steel, thread(1.45, Z - H - t + 1), at(x, -4.1, t)); }
+    b.add(C.body, lathe([[0, 0], [2.4, 0], [2.4, 15.4], [1.95, 15.4], [0, 15.4]], 36, .2), at(dx, -5, z, TAIL)); b.add(C.steel, thread(1.95, rear - wall + 2, .7), place(p.x + dx, rear + .5, z, TAIL)); b.add(C.own, spring(2.22, .68, rear - wall, max(4, (rear - wall) * .62), 20), place(p.x + dx, rear, z, TAIL));
+    b.screw(C.steel, place(p.x + 4.3 * side(i), wall - 5.6, 8.15, { ...TAIL }), 3, 'phillips', 'button', 1.6); ballEnd(b, place(p.x, wall - 7.4, 4.5), i, L.n);
+  });
+  return p => [[p.x, wall - 6, 4.5], [p.x, wall + .3, max(5.2, low + .1 + p.d / 2)]];
+}
+// A-Style: 105.1 x 50.8 mm for five strings. A solid block with a channel for each saddle, open in front, and slots for the strings in its rear edge
+function aStyle(b, C) {
+  const { P, L } = C, f = 14, back = f - 50.8, X = P.at(-1).x + 14.45, H = 10.8, floor = 2.6, w = 8.25, g = 2.15, yc = back + 10 + w, a = acos(g / w), soft = 1.25, ys = back + 17.8, z = 6.6;
+  const Q = P.filter((_, i) => L.n % 2 ? i % 2 === 0 : L.n > 4 ? i % 5 === 0 || i === 2 || i === 3 : i % 3 === 0).map(p => [p.x, ys]);
+  b.add(C.body, slab([[X, back, 2.8], [X, f, 2.8], [-X, f, 2.8], [-X, back, 2.8]], floor, { bevel: [.25, .3], holes: [...bores(Q, 3.9), ...P.map(p => circle(2.1, p.x, back + 8.2, 28))], inner: [0, .3] })); sunk(b, C.own, Q, 3.9, floor);
+  for (let i = 0; i <= L.n; i++) for (const [e, o] of [[0, { bevel: [.2, soft], corner: soft * 1.04, seg: 5 }], [soft, { bevel: [.2, .3], corner: .32 }]]) {      // drawn twice: soft outside, then smaller with crisp edges along the channels
+    const l = P[i - 1]?.x, r = P[i]?.x, left = i ? [[l + w, f], [l + w, yc], ...arc(w, l, yc, 0, -a, 12).slice(1), [l + g, back + e]] : [[e - X, f - e, 2.8 - e], [e - X, back + e, 2.8 - e]], right = i < L.n ? [[r - g, back + e], ...arc(w, r, yc, a - PI, -PI, 12), [r - w, f]] : [[X - e, back + e, 2.8 - e], [X - e, f - e, 2.8 - e]];
+    b.add(C.body, warp(slab([...left, ...right], H, o), (x, y, h) => [x, y > f - 4 ? y - max(0, h - 3) * .2 : y, h]));
+  }
+  const gutter = slab([[-g - .3, 1], [g + .3, 1], [g + .3, 5.5], ...arc(g, 0, 5.4, 0, -PI, 12), [-g - .3, 5.5]], 6, { bevel: 0, corner: 0 });
+  P.forEach((p, i) => {
+    const at = unit(p), Z = p.top + 3.5, foot = p.top - 5.7, s = 8.15, m = 3.5; b.add(C.body, gutter, place(p.x, back + 6.05, 0, TAIL)); b.add(cavity(), slab(circle(2.05, p.x, back + 8.2, 28), .05, { bevel: 0 }), place(0, 0, 1.4));
+    b.add(C.body, slab([[-s, foot, .4], [s, foot, .4], [s, Z, .9], [m + .6, Z, .5], [m, Z - 1.2, .4], [m, p.top - .6], ...arc(m, 0, p.top - .6, 0, -PI, 16).slice(1, -1), [-m, p.top - .6], [-m, Z - 1.2, .4], [-m - .6, Z, .5], [-s, Z, .9]], 2 * s, { bevel: .5, corner: .3, seg: 4 }), place(p.x, p.y + s, 0, TAIL));
+    b.add(C.black, roller(m + .5, p.d, 2.1), at(0, 0, p.top));
+    for (const [x, y] of [[5.85, 6], [5.85, -2.3], [-5.85, 6]]) { b.screw(C.black, at(x, y, Z + .3, { rz: x + y + p.x }), 1.75, 'hex', 'set', .3); b.add(C.black, thread(1.6, foot - floor + 1), at(x, y, floor)); }
+    const y0 = p.y - s, y1 = back + 12.5; b.add(C.steel, thread(1.45, y0 - y1 + 2), place(p.x - 5.9, y0 + 1, z, TAIL)); b.add(C.own, spring(1.85, .6, y0 - y1, max(4, (y0 - y1) * .8), 18), place(p.x - 5.9, y0, z, TAIL));
+    b.screw(C.own, place(p.x - 5.9, back - .02, z, { ...TAIL }), 2, 'hex', 'cap', .02); ballEnd(b, place(p.x, back - 2.8, 3.35 + p.d / 2), i, L.n);
+  });
+  return p => [[p.x, back - 1.6, 3.35 + p.d / 2], [p.x, back + 6, 3.4 + p.d / 2]];
+}
+
 // ---- Floyd Rose Original ----
 // Plate 91.8 mm wide with studs 74.3 mm apart, 10.5 mm more for each further string. Its rear rises, with a window for each clamping screw, to a shelf with the fine tuners
 function floyd(b, C) {
@@ -258,7 +311,7 @@ function evertune(b, C) {
 
 const BUILD = {
   'hipshot-hardtail': hipshotHardtail, 'hipshot-contour-tremolo': contour, 'gotoh-510-tremolo': gotoh510, 'gotoh-vintage-tremolo': vintage, 'gotoh-hardtail': gotohHardtail,
-  'gotoh-tele-bridge-3-brass-saddles': tele3, 'gotoh-tele-bridge-6-saddles': tele6, 'floyd-rose-original': floyd, evertune,
+  'hipshot-kickass': kickass, 'hipshot-a-style': aStyle, 'gotoh-tele-bridge-3-brass-saddles': tele3, 'gotoh-tele-bridge-6-saddles': tele6, 'floyd-rose-original': floyd, evertune,
 };
 // Draws the bridge into the batch b. Returns the path of each string from its ball end over the saddle to t.saddle
 export function addBridge(b, s, L, surf) {

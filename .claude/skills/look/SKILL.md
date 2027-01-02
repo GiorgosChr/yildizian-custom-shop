@@ -29,20 +29,20 @@ Then open the printed file with the Read tool. A list can also come from a file:
 
 `COLS=2` sets the pictures per row and `NAME=head` the file name, so sheets can be compared. For each picture it prints how long the rebuild took and how much of the picture differs from the one before: an option that changes 0.00 % does nothing in that view.
 
-The three standard models as links: `node -e "import('./js/data.js').then(D=>D.GROUPS[0].opts.forEach(o=>console.log(D.encode(D.normalise({...o.also,shape:o.id})))))"`. `shape=rg` alone puts Strat parts on an RG body.
+Every body with its usual parts as a link: `node -e "import('./js/data.js').then(D=>D.GROUPS.find(g=>g.id==='shape').opts.forEach(o=>console.log(D.encode(D.normalise({...o.also,shape:o.id})))))"`. `shape=rg` alone puts Strat parts on an RG body.
 
-Good cameras: whole guitar 2150 mm from [0,320,0], body 900 from [5,60,0], headstock 420 from [5,740,0], bridge 420 from [20,0,0], neck joint az 180 to 205, 520 from [0,210,-20].
+Good cameras: whole guitar 2150 mm from [0,320,0], body 900 from [5,60,0], headstock 420 from [5,740,0], bridge 420 from [20,0,0], neck joint az 180 to 205, 520 from [0,210,-20]. On a headless guitar the bridge and the nut sit some 50 mm lower, and a bass is 2600 mm from [0,420,0].
 
 These are stills. The page itself draws a quicker version, with faults of its own: `node .claude/skills/look/preview.mjs '#shape=rg'` saves a sharp picture of the page with that build as `out/page.png` (`'#'` for the opening build).
 
-Judge the pictures, don't just take them. Go close, look at front, back and edges, and put a photo of the real part beside them. After a change to a shape or position check all three bodies, a hardtail and a tremolo, a reversed headstock, and left-handed.
+Judge the pictures, don't just take them. Go close, look at front, back and edges, and put a photo of the real part beside them. After a change to a shape or position check the other bodies too, a hardtail and a tremolo, headless, a bass, more strings, a reversed headstock, and left-handed.
 
 ## Tests
 
 | After changing | Run |
 | --- | --- |
 | Anything | `node test.mjs` |
-| Options, woods, finishes, parts | `node .claude/skills/look/sweep.mjs <group ids>`, without ids for all of them (about three minutes). `WITH='relic=heavy'` in front adds that to every build. `sweep.mjs random` tries 400 random combinations, for faults that need several options at once |
+| Options, woods, finishes, parts | `node .claude/skills/look/sweep.mjs <group ids>`, without ids for all of them (about three minutes). It starts six copies of the model; put `N=3` in front if the computer is busy. `WITH='relic=heavy'` in front adds that to every build. `sweep.mjs random` tries 400 random combinations, for faults that need several options at once |
 | The page, camera, mouse or export | `node .claude/skills/look/page-test.mjs`, or only some of `start drag touch export` |
 | The opening build or the look of the page | `node .claude/skills/look/preview.mjs`, which retakes `preview.jpg` for the README |
 

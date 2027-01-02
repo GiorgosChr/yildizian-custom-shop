@@ -127,6 +127,7 @@ function face(F, R, full, sign, cuts, near, grid) {
   for (const [p, q, m, hi, lo] of walls) {
     const k = lo.skin || S, ends = [p, q].map(v => {
       const N = bend.get(v), b = N.reduce((a, c) => [a[0] + c[0], a[1] + c[1]]), l = Math.hypot(...b) || 1, g = Math.min(N.length / (l * l), 2.2 / l), z0 = height(hi, v), z1 = lo.through ? z0 - sign * SHELL : height(lo, v);
+      if (lo.touch && N.length < 2) { const { i } = near(X[v], Y[v]), k = F.nx[i] * m[1] - F.ny[i] * m[0]; b[0] = -F.ny[i] / k; b[1] = F.nx[i] / k; }      // a wall that ends in the side of the body
       return { x: X[v], y: Y[v], b: [b[0] * g, b[1] * g], n: (b[0] * m[0] + b[1] * m[1]) / l > .8 ? [b[0] / l, b[1] / l] : m, r: hi ? 0 : Math.min(LIP, .8 * Math.abs(z0 - z1)), z0, z1 };
     });
     const ring = (k, t) => ends.map(o => k.v(o.x + o.b[0] * o.r * Math.sin(t), o.y + o.b[1] * o.r * Math.sin(t), o.z0 - sign * o.r * (1 - Math.cos(t)), o.n[0] * Math.sin(t), o.n[1] * Math.sin(t), sign * Math.cos(t)));
@@ -151,7 +152,7 @@ const grow = (o, r) => o.map((p, i) => {      // offset outwards
 export function bodyMesh(s, L, surf, holes) {
   const { frame: F, rails, near } = surf, raw = sink(), wood = sink(), side = sink(), suv = [], shift = L.more * 4.4625, hollow = /telecaster|salen/.test(s.shape) && s.fhole !== 'none', grid = [], { x0, y0, w, h } = L.FRAME;
   const cuts = [...holes, ...hollow ? [{ side: 'top', outline: fhole(shift), depth: SHELL, through: true }] : []].map(c => {
-    const o = c.outline.map(p => [p[0], p[1]]); if (o.reduce((v, p, i) => v + o.at(i - 1)[0] * p[1] - p[0] * o.at(i - 1)[1], 0) < 0) o.reverse(); return { ...c, poly: grow(o, LIP), skin: c.through ? wood : c.depth > DEEP && !c.painted ? raw : null };
+    const o = c.outline.map(p => [p[0], p[1]]); if (o.reduce((v, p, i) => v + o.at(i - 1)[0] * p[1] - p[0] * o.at(i - 1)[1], 0) < 0) o.reverse(); return { ...c, core: o, poly: grow(o, LIP), skin: c.through ? wood : c.depth > DEEP && !c.painted ? raw : null };
   });
   for (let r = 0, y = L.bottom; y < y0 + h; y += 4.4, r++) for (let x = x0 - 10 + r % 2 * 2.5; x < x0 + w + 10; x += 5) { const q = near(x, y); if (q.d > 3) grid.push({ x, y, q }); }
   const fine = side => {                         // rows of points along the facet edges take the place of the grid there, and those of a crisp edge the place of softer ones
@@ -164,10 +165,10 @@ export function bodyMesh(s, L, surf, holes) {
   const rim = (S, R) => i => S.p[3 * i * R.P.length + 2], zt = rim(top, rails.top), zb = rim(back, rails.back);
   for (let i = 0; i < F.m; i++) {
     const k = (i + 1) % F.m, mix = (a, b, t) => a + (b - a) * t, ex = F.x[k] - F.x[i], ey = F.y[k] - F.y[i], ts = [0, 1], touching = cuts.filter(c => c.touch);
-    for (const c of touching) c.poly.forEach((p, j) => { const q = c.poly[(j + 1) % c.poly.length], fx = q[0] - p[0], fy = q[1] - p[1], det = ex * fy - ey * fx, ax = p[0] - F.x[i], ay = p[1] - F.y[i], t = (ax * fy - ay * fx) / det, u = (ax * ey - ay * ex) / det; if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t); });
+    for (const c of touching) c.core.forEach((p, j) => { const q = c.core[(j + 1) % c.core.length], fx = q[0] - p[0], fy = q[1] - p[1], det = ex * fy - ey * fx, ax = p[0] - F.x[i], ay = p[1] - F.y[i], t = (ax * fy - ay * fx) / det, u = (ax * ey - ay * ex) / det; if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t); });
     ts.sort((a, b) => a - b);
     for (let j = 1; j < ts.length; j++) {
-      const tm = (ts[j] + ts[j - 1]) / 2, depth = b => Math.max(0, ...touching.filter(c => c.side === 'back' === b && within(c.poly, F.x[i] + ex * tm, F.y[i] + ey * tm)).map(c => c.depth)), ct = depth(false), cb = depth(true);
+      const tm = (ts[j] + ts[j - 1]) / 2, depth = b => Math.max(0, ...touching.filter(c => c.side === 'back' === b && within(c.core, F.x[i] + ex * tm, F.y[i] + ey * tm)).map(c => c.depth)), ct = depth(false), cb = depth(true);
       const v = [ts[j - 1], ts[j]].flatMap(t => {
         const lo = Math.max(mix(zb(i), zb(k), t), cb ? cb - BODY_T : -BODY_T), hi = Math.max(lo, Math.min(mix(zt(i), zt(k), t), ct ? -ct : 0)), u = mix(F.s[i], k ? F.s[k] : F.len, t) / F.len;
         return [lo, hi].map(z => { suv.push(u, z / BODY_T + 1); return side.v(F.x[i] + ex * t, F.y[i] + ey * t, z, -mix(F.nx[i], F.nx[k], t), -mix(F.ny[i], F.ny[k], t), 0); });

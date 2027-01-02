@@ -191,14 +191,14 @@ export async function createViewer(canvas) {
     hero: () => [28, 6, ...whole(wide)], front: () => [0, 0, ...whole(wide)], back: () => [180, 0, ...whole(wide)], bass: () => [-90, 0, ...whole(130)], treble: () => [90, 0, ...whole(130)],
     body: () => { const ys = hull.map(p => p[1]), a = Math.min(...ys), z = Math.max(...ys); return [31, 8, 0, (a + z) / 2, -12, z - a + 45, wide]; }, heel: () => [214, -8, -8, L.end + 40, -20, 280, 300], neck: () => [164, 46, 0, L.fretAt(6, 0), -10, 250, 110],
     arm: () => [-34, -4, -60, 20, -10, 420, 330], belly: () => [-146, 4, -70, 90, -30, 420, 300],
-    bridge: () => { const { front, back } = L.bridge, knobs = L.less ? 18 : 0; return [26, 26, 0, (front - back - knobs) / 2 - L.g.dy, 6, front + back + 75, 90 + L.n * 10]; },
+    bridge: () => { const { front, back } = L.bridge, knobs = L.less ? 18 : 0; return [26, 26, 0, (front - back - knobs) / 2 - L.g.dy, 6, front + back + 75, 90 + L.n * L.g.pitch * .95]; },
     head: () => { const { length } = L.head, Y = L.nut.Y + length / 2 - 8; return L.less ? [-18, 10, 0, Y, 2, length + 85, L.n * 7.2 + 60] : [-18, 8, 0, Y, -4, length + 60, 170]; },
     jack: () => L.jack.type === 'top' ? [14, 24, L.jack.x, L.jack.Y, 2, 135, 135] : L.jack.type === 'back' ? [138, 14, L.jack.x - 6, L.jack.Y, -40, 125, 125] : [74, -26, L.jack.x - 8, L.jack.Y, -21, 135, 135],
     controls: () => { const q = [...L.knobs, L.switch], mid = k => q.reduce((t, p) => t + p[k], 0) / q.length; return [31, 12, mid('x'), mid('Y'), 0, 190, 170]; },
     board: () => [-14, 14, 0, L.fretAt(12, 0), 8, 260, 180], dots: () => [-66, 6, -L.nut.half, L.fretAt(12, 0), 4, 180, 100],
-    pickups: () => { const [a, z] = [L.pickups[0].Y, L.pickups.at(-1).Y]; return [-14, 14, 0, (a + z) / 2, 2, a - z + 75, L.n * 10.3 + 75]; },
+    pickups: () => { const [a, z] = [L.pickups[0].Y, L.pickups.at(-1).Y]; return [-14, 14, 0, (a + z) / 2, 2, a - z + 75, L.n * L.g.pitch + 73]; },
     radius: () => [-14, -62, 0, L.end + 4, 6, 75, 105],
-    truss: () => L.s.truss === 'wheel' ? [-22, -30, 0, L.end - 6, 2, 80, 95] : L.less ? [-26, 60, 0, L.nut.Y + L.head.length - 8, -2, 85, 95] : [-16, 24, 0, L.nut.Y + 16, 4, 95, 105],
+    truss: () => L.slotY ? [-22, -24, 0, L.slotY, 6, 80, 95] : L.s.truss === 'wheel' ? [-22, -30, 0, L.end - 6, 2, 80, 95] : L.less ? [-26, 60, 0, L.nut.Y + L.head.length - 8, -2, 85, 95] : [-16, 24, 0, L.nut.Y + 16, 4, 95, 105],
     now: () => { const h = 2 * seen * slope; return [now.az * side, now.el, now.x * side, now.y, now.z, h, h * camera.aspect]; },   // the picture on screen
   };
   const pose = (name, aspect) => { const [az, el, x, y, z, h, w] = (VIEWS[name] || VIEWS.hero)(); return { az: az * side, el, x: x * side, y, z, far: Math.log(Math.max(h, w / aspect) / 2 / slope) }; };
