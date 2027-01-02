@@ -172,7 +172,7 @@ const PART_GLSL = WOOD_GLSL + `
 uniform vec4 lam[3]; uniform float halfW, shift, coat, lit, polish; uniform vec4 dye; uniform int mode;
 void bake(vec2 p){
   float f = abs(p.x) / halfW, glue = 9., edges = 0., black = -9.; int slot = 0;
-  for (int i = 0; i < 3; i++) if (lam[i].z > 0.) { if (f >= lam[i].x && f < lam[i].y) { slot = i + 1; if (lam[i].w > 0.) black = lam[i].w - abs(f - .5 * (lam[i].x + lam[i].y)) * halfW; } for (int j = 0; j < 2; j++) { float g = lam[i][j]; if (g > 0.) { glue = min(glue, abs(f - g) * halfW); edges += step(g, f); } } }
+  for (int i = 0; i < 3; i++) if (lam[i].z > 0.) { if (f >= lam[i].x && f < lam[i].y) { slot = i + 1; if (lam[i].w > 0.) black = lam[i].w - abs(f - (lam[i].x > 0. ? .5 * (lam[i].x + lam[i].y) : 0.)) * halfW; } for (int j = 0; j < 2; j++) { float g = lam[i][j]; if (g > 0.) { glue = min(glue, abs(f - g) * halfW); edges += step(g, f); } } }
   vec3 c, n; float r, piece = lam[0].z > 0. && (edges > 0. || lam[0].x > 0.) ? edges * 2. + (edges > 0. ? step(0., p.x) : 0.) + 1. : 0.;
   wood(slot, vec3(p.x + shift + piece * 83., p.y + piece * 211., 0.), 1., c, n, r);
   c *= 1. - .45 * smoothstep(.16, .04, glue); c = mix(c, vec3(.012), smoothstep(-.07, .07, black));

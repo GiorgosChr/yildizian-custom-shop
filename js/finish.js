@@ -66,7 +66,14 @@ vec3 onSide(vec2 p, out float under){ vec4 r = rim(p.x / len, 0); under = ${BODY
 
 // ---- pass 1: colour (alpha = roughness) and normal of the bare wood ----
 const BARE = WOOD_GLSL + COMMON + `
-uniform vec4 stripe[3]; uniform int lay, pieces, capped, ash, ashy; uniform float amt, neckHalf, capT;
+// One wide sheet of a photographed burl. The photo covers half a body and would repeat as a mirror image, so this takes two cuts of it, one turned round, and lets clear wood (slot 2) run between the clusters
+void oneSheet(vec2 q, float z, float k, out vec3 c, out vec3 n, out float r){
+  vec3 c2, n2; float r2, side = smoothstep(-7., 7., q.x + 20. * wF(q / 48., 311)), g = wF(q / 62. + 3., 307) - .0021 * q.x - .0011 * (q.y - 30.) + .07;
+  wood(1, vec3(q.x + 142., q.y + 24., z), k, c, n, r); wood(1, vec3(142. - q.x, 176. - q.y, z), k, c2, n2, r2); n2.xy *= -1.; c = mix(c, c2, side); n = mix(n, n2, side); r = mix(r, r2, side);
+  wood(2, vec3(q.x + 40., q.y, z), 1., c2, n2, r2); vec3 w = wWave(q, 9., vec2(46., 16.), 313); c2 = wShade(c2 * vec3(.84, .68, .44), .07 * w.x * w.z * smoothstep(-.3, .5, wF(q / 70., 319)) + .1 * wF(q / 40., 317)); n2.y += .03 * w.y * w.z;
+  float m = smoothstep(-.05, .09, g + .22 * (dot(c2, LUM) - dot(c, LUM))); c = mix(c2, c, m); n = normalize(mix(n2, n, m)); r = mix(r2, r, m);
+}
+uniform vec4 stripe[3]; uniform int lay, sheet, pieces, capped, ash, ashy; uniform float amt, neckHalf, capT;
 void bake(vec2 p){
   vec2 q = p, aside = asideOf(face == 2 ? p.x / len : along(p)); float d = edgeAt(p).r, t = 1., z = 0., cut = 0., glue = 9., lean = 1., k = 1., black = -9., r; int slot = 0; vec3 P, c, n;
   if (face == 2) { vec3 o = onSide(p, cut); q = o.xy; z = o.z; cut += armAt(q); }
@@ -76,13 +83,13 @@ void bake(vec2 p){
     if (lay != 1) { glue = x * 1.6; lean = q.x < 0. ? -1. : 1.; }
   } else if (face == 1 && abs(q.x) < neckHalf) {                  // neck-through: the neck blank runs down the back
     float f = abs(q.x) / neckHalf; slot = 1; P = vec3(q, 0.); glue = (1. - f) * neckHalf;
-    for (int i = 0; i < 3; i++) if (stripe[i].y > 0.) { if (f >= stripe[i].x && f < stripe[i].y) { slot = i + 2; if (stripe[i].z > 0.) black = stripe[i].z - abs(f - .5 * (stripe[i].x + stripe[i].y)) * neckHalf; } glue = min(glue, min(stripe[i].x > 0. ? abs(f - stripe[i].x) : 9., abs(f - stripe[i].y)) * neckHalf); }
+    for (int i = 0; i < 3; i++) if (stripe[i].y > 0.) { if (f >= stripe[i].x && f < stripe[i].y) { slot = i + 2; if (stripe[i].z > 0.) black = stripe[i].z - abs(f - (stripe[i].x > 0. ? .5 * (stripe[i].x + stripe[i].y) : 0.)) * neckHalf; } glue = min(glue, min(stripe[i].x > 0. ? abs(f - stripe[i].x) : 9., abs(f - stripe[i].y)) * neckHalf); }
   } else {
     float x = q.x; if (pieces == 1) x += 40.; else if (pieces == 2) { glue = abs(x); if (x > 0.) q.y += 260.; x += x < 0. ? 173. : 24.; } else { glue = abs(abs(x) - 50.); if (x > 50.) q.y += 260.; x += x < -50. ? 211. : x > 50. ? 331. : 0.; }
     if (pieces == 3 && abs(q.x) < 50.) slot = 6; else if (pieces > 1 && q.x > 0.) slot = 5; if (neckHalf > 0.) glue = abs(abs(q.x) - neckHalf); P = vec3(x, q.y, z);
   }
   if (capped == 1 && face != 1) glue = min(glue, abs(cut - capT));                    // glue line under the top
-  wood(slot, P, k, c, n, r); n.xy *= lean;
+  if (sheet == 1 && slot == 1) oneSheet(q, cut, k, c, n, r); else wood(slot, P, k, c, n, r); n.xy *= lean;
   if (ash > 0 && (slot == 0 && (ashy & 1) > 0 || slot > 4 && (ashy >> (slot - 4) & 1) > 0)) { float l = dot(c, LUM), g = smoothstep(.6, .24, l); c = ash == 1 ? mix(vec3(.34, .29, .235) * (.7 + .5 * l), vec3(.075, .058, .046), g) : ash == 2 ? mix(vec3(.02, .021, .023), vec3(.004), g) : c * vec3(1.05, .9, .68); }
   c *= 1. - .24 * aside.y * aside.y * t * t; if (face == 2) n = normalize(vec3(dot(n.xy, vec2(-aside.y, aside.x)), n.x * .4, n.z));   // end grain is darker
   outColor = mix(c * (1. - .4 * smoothstep(.17, .05, glue)), vec3(.012), smoothstep(-.07, .07, black)); outAlpha = r; outNormal = n * .5 + .5;
@@ -211,7 +218,7 @@ function bareWood(s, L, g, face, F, bindW, bindH) {
   const u = { face, bindW, bindH, capped, lay: ['bookmatched', 'single-piece', 'chevron'].indexOf(s.match), pieces: +s.pieces.match(/\d/)[0], edges: surface.edgesOf(s),
     capT: Math.max(s.topType === 'half' ? 6.35 : .6, /natural-top/.test(s.binding) ? Math.max(bindH, surface.topDrop(s)) + .1 : 0),      // a natural binding needs a top that deep
     amt: { standard: .75, '5a': 1.05, '7a': 1.35 }[s.grade], neckHalf: neck ? L.halfAt(0) : 0, ashy, ash: onyx || !ashy ? 0 : ['none', 'antique-ash', 'blacked-out-ash', 'summer-ash'].indexOf(s.ash) };
-  const ids = neck ? [body, neck.wood, ...stripes.map(t => t[0])] : [body, top]; ids[5] = treble; ids[6] = mid;
+  const ids = neck ? [body, neck.wood, ...stripes.map(t => t[0])] : [body, top]; u.sheet = +(capped && u.lay === 1 && top === 'poplar-burl'); if (u.sheet) ids[2] = 'poplar'; ids[5] = treble; ids[6] = mid;
   return bareWoods(JSON.stringify([ids, u, stripes, face === 1 ? '' : g.key]), () => bake({ region: regionOf(face, g), ppm: PPM, maps: ['color', 'normal'], key: 'bare wood', frag: BARE, uniforms: { ...woodUniforms(ids), ...g.uniforms, ...u, stripe: [0, 1, 2].map(i => new THREE.Vector4(stripes[i]?.[1] || 0, stripes[i]?.[2] || 0, stripes[i]?.[3] || 0, 0)) } }));
 }
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'specularIntensityMap', 'clearcoatMap', 'clearcoatNormalMap'];
