@@ -73,7 +73,7 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 - The search finds every option, also those that need another body or a headless neck first. It says what it will change (`wayTo` in data.js).
 - Dragging sideways turns the guitar. Dragging up or down tilts it, or moves along it once zoomed in.
 - Export gives any set of views, on one picture or as separate files. The build sheet is optional.
-- Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture, these links (`links/*.svg`) and below them a strip of the presets that scrolls sideways, each linked to its Instagram post. The strip is a `<pre>`, because GitHub lets that scroll. The owner wants the part above it left as it is.
+- Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture, these links and one to the site with the "Y" (`links/*.svg`) and below them a strip of the presets that scrolls sideways, each linked to its Instagram post. The strip is a `<pre>`, because GitHub lets that scroll. The owner wants the part above it left as it is.
 
 ## How it works
 
@@ -112,6 +112,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 - Everything that cuts into the body reports its hole in `routes()` of hardware.js (with bridges.js and less.js) or electronics.js. test.mjs checks those for overlaps.
 - test.mjs loads layout.js, hardware.js, bridges.js, less.js and electronics.js in Node, so loading them must not touch the page or the graphics card.
 - Stay on three.js r188: `patchChunks` in scene.js rewrites three's shaders.
+- Browsers keep the files for 10 minutes, so a new page can meet an old stylesheet. Both pages therefore link `style.css?v=` and the start of its SHA-256; test.mjs fails and prints the right one after a change.
 - No new dependencies in the site. Third-party material needs an entry in `CREDITS.md`.
 - The repo is public. Reference photos, drawings and web pages are for looking and measuring only and never go in it, and neither do personal details, photo metadata or local paths.
 

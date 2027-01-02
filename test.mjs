@@ -1,6 +1,7 @@
 // node test.mjs
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 const THREADS = 4, others = isMainThread && Array.from({ length: THREADS - 1 }, (_, i) => new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: i + 1 }).on('message', done).on('error', fail)));
@@ -35,6 +36,9 @@ for (const [o, ...want] of [[{ finish: 'solid', crack: 'all' }, true, true], [{ 
 const group = id => D.GROUPS.find(g => g.id === id), ids = id => group(id).opts.map(o => o.id), can = (id, s) => D.optsFor(group(id), D.normalise(s)).map(o => o.id), shapes = group('shape').opts, model = shape => ({ ...shapes.find(o => o.id === shape).also, shape });
 const bases = shapes.flatMap(({ id }) => ids('build').filter(build => D.normalise({ ...model(id), build }).build === build).map(build => ({ ...model(id), build }))), basses = bases.filter(s => s.inst === 'bass'), guitars = bases.filter(s => s.inst !== 'bass'), less = guitars.filter(s => s.build === 'headless');      // every body, with a headstock and headless
 for (const { id, also } of shapes) { const s = D.normalise(model(id)); for (const k in also) assert.equal(s[k], also[k], `${id}: ${k}=${also[k]} is not possible`); }
+// browsers keep an old stylesheet for a while unless its address changes with it
+const css = 'style.css?v=' + createHash('sha256').update(readFileSync(new URL('style.css', import.meta.url))).digest('hex').slice(0, 8);
+for (const page of ['index.html', 'about.html']) assert(readFileSync(new URL(page, import.meta.url), 'utf8').includes(`href="${css}"`), `${page} should link ${css}`);
 // the pieces of the body: their own woods where they have one, otherwise the body wood
 for (const [s, want] of [[{}, 'alder alder alder'], [{ mid: 'ash', treble: 'poplar' }, 'alder poplar alder'], [{ pieces: '3-piece', mid: 'ash' }, 'alder alder ash'], [{ pieces: '1-piece', mid: 'ash', treble: 'poplar' }, 'alder alder alder']]) assert.equal(D.bodyWoods(D.normalise(s)).join(' '), want);
 // every preset is possible as it is written, opens from its link and has a picture

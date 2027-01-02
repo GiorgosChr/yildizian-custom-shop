@@ -19,7 +19,7 @@ export async function harness(tag = '') {
 // The real page, with a window T into app.js: T.v viewer, T.g guitar, T.L layout, T.S state, T.set(change, id)
 export async function open(o = {}, hash = '') {
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...o }), p = await c.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (/error|warn/.test(m.type()) && !/deprecated|GPU stall|GL Driver/.test(m.text())) p.errors.push(m.text().slice(0, 400)); });
+  p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { const at = m.location().url; if (at && !at.startsWith(new URL(SITE).origin)) return; /* from the frames of Instagram and Google */ if (/error|warn/.test(m.type()) && !/deprecated|GPU stall|GL Driver/.test(m.text())) p.errors.push(m.text().slice(0, 400)); });
   await p.route('**/js/app.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: await res.text() + '\nimport * as THREE_ from "three"; window.T = { THREE: THREE_, get v(){ return viewer; }, get L(){ return L; }, get g(){ return guitar; }, get S(){ return S; }, set };' }); });
   await p.goto(SITE + hash); await p.waitForFunction(() => window.T?.g && !document.querySelector('#loading'), null, { timeout: 60000 }); await still(p); return p;
 }
