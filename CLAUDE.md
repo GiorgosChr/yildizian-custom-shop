@@ -66,10 +66,11 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 **The page**
 - Dark for everyone, whatever the visitor's system is set to. The Light button lasts for that visit.
 - It opens with `START` in `js/data.js`, a copy of one of Yildizian's own guitars: [the baritone Tele](https://www.instagram.com/yildizianguitars/p/DQBy0GhiAMA/), as the owner asked, with its forearm contour and its curved headstock. One of the light panels (`BOXES` in scene.js) is there so that the contour shows in the opening view. `preview.jpg` in the README shows the same build.
+- Presets: a strip of whole guitars at the top of the panel (`PRESETS` in data.js), one for every complete instrument Yildizian show on their Instagram, no repairs, and for the Boden the opening build of the headless site. Loading one replaces the whole build except left or right-handed; picking a body shape still keeps woods and finish.
 - The search finds every option, also those that need another body or a headless neck first. It says what it will change (`wayTo` in data.js).
 - Dragging sideways turns the guitar. Dragging up or down tilts it, or moves along it once zoomed in.
 - Export gives any set of views, on one picture or as separate files. The build sheet is optional.
-- Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture and these links (`links/*.svg`).
+- Page and README link to the Instagram pages @yildizianguitars and @gandk.instruments and to gandkinstruments.com, with icons. The README has no text: only the picture, these links (`links/*.svg`) and below them a strip of the presets that scrolls sideways, each linked to its Instagram post. The strip is a `<pre>`, because GitHub lets that scroll. The owner wants the part above it left as it is.
 
 ## How it works
 
@@ -81,7 +82,7 @@ On every change `guitar.js` calls `layout(s)` (where everything sits), `bodySurf
 
 | File | Contents |
 | --- | --- |
-| `js/data.js` | Every option and wood, which options apply when, what the search has to change first, links, `START`, scale geometry |
+| `js/data.js` | Every option and wood, which options apply when, what the search has to change first, links, `START`, `PRESETS`, scale geometry |
 | `js/layout.js` | Position of every part: pickups, controls, pickguard, covers, jack, bolts, strap pins, string heights. `SPOTS` has the places measured on each body, `NOTCH` the tail of a headless one |
 | `js/shapes.js`, `js/head.js` | Traced outlines of the bodies, pickguards and headstocks; where the tuners stand; the ends of headless necks |
 | `js/surface.js`, `js/body.js` | The carving (edges, forearm, belly, facets, heel, neck pocket), and the body mesh with its holes |

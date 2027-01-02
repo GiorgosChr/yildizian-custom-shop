@@ -1,5 +1,6 @@
 // node test.mjs
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 const THREADS = 4, others = isMainThread && Array.from({ length: THREADS - 1 }, (_, i) => new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: i + 1 }).on('message', done).on('error', fail)));
@@ -34,6 +35,8 @@ for (const [o, ...want] of [[{ finish: 'solid', crack: 'all' }, true, true], [{ 
 const group = id => D.GROUPS.find(g => g.id === id), ids = id => group(id).opts.map(o => o.id), can = (id, s) => D.optsFor(group(id), D.normalise(s)).map(o => o.id), shapes = group('shape').opts, model = shape => ({ ...shapes.find(o => o.id === shape).also, shape });
 const bases = shapes.flatMap(({ id }) => ids('build').filter(build => D.normalise({ ...model(id), build }).build === build).map(build => ({ ...model(id), build }))), basses = bases.filter(s => s.inst === 'bass'), guitars = bases.filter(s => s.inst !== 'bass'), less = guitars.filter(s => s.build === 'headless');      // every body, with a headstock and headless
 for (const { id, also } of shapes) { const s = D.normalise(model(id)); for (const k in also) assert.equal(s[k], also[k], `${id}: ${k}=${also[k]} is not possible`); }
+// every preset is possible as it is written, opens from its link and has a picture
+for (const { id, own, build } of D.PRESETS) { for (const k in own) assert.equal(String(build[k]), own[k], `preset ${id}: ${k}=${own[k]} is not possible`); assert.deepEqual(D.decode('#' + D.encode(build)), build, 'preset ' + id); assert(existsSync(new URL(`presets/${id}.jpg`, import.meta.url)), 'no picture of preset ' + id); }
 // the search finds a way to every option from every body (the bass has only one headstock, so nothing to choose there)
 for (const base of bases) job(() => { const s = D.normalise(base); for (const g of D.GROUPS) for (const o of g.opts || []) if (o.id !== 'yildizian-bass') { const way = D.wayTo(g, o, s), t = way && D.after(s, [...way, [g, o]]); assert(t?.[g.id] === o.id && D.visible(g, t), `no way to ${g.id}=${o.id} from ${base.shape}, ${base.build}`); } });
 

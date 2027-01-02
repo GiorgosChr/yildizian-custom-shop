@@ -67,6 +67,8 @@ Colours go in `TRANS`, `BURSTS`, `SOLIDS`, `METALS`, `SPARKLES` or `SPECIALS`. T
 
 Choose the options on the site and copy what comes after `#` in the address into `START` in data.js, exactly as the site wrote it. Then retake `preview.jpg` (`look` skill).
 
+A preset is a line in `PRESETS` (data.js): only what differs from the usual parts of its body. test.mjs checks that it is possible. Then take its picture with `presets.mjs` (`look` skill) and add it to the strip in the README.
+
 ## What makes it look real
 
 - Black hardware is nearly black on purpose, as in product photos.

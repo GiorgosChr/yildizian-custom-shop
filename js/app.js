@@ -1,6 +1,6 @@
 // Page: option panel, camera buttons, history, front/back stills, picture export and the build sheet.
 import { LOGOS } from './logos.js';
-import { SECTIONS, GROUPS, WOODS, visible, normalise, after, wayTo, encode, decode, specs, inMm, opt, slug } from './data.js';
+import { SECTIONS, GROUPS, PRESETS, WOODS, visible, normalise, after, wayTo, encode, decode, specs, inMm, opt, slug } from './data.js';
 import { createViewer } from './scene.js';
 import { createGuitar } from './guitar.js';
 import { loadWoods, woodSwatch } from './woods.js';
@@ -89,11 +89,16 @@ const groups = SECTIONS.flatMap(([title, gs]) => gs.map(g => {
 }));
 const pick = (g, o) => set(after(S, [...wayTo(g, o, S) || [], [g, o]]), g.id);
 
+// whole guitars to start from; they keep the choice of left or right-handed
+const presets = PRESETS.map(p => ({ p, b: el('button', { type: 'button', ariaLabel: p.name, onclick: () => { commit(); S = normalise({ ...p.build, hand: S.hand }); sync(); draw(); commit(); } }, el('img', { src: `presets/${p.id}.jpg`, alt: '', width: 480, height: 1080 })) }));
+const shelf = el('div', { className: 'group' }, el('div', { className: 'name' }, el('span', { textContent: 'Presets' })), el('div', { id: 'presets', role: 'group', ariaLabel: 'Presets' }, ...presets.map(({ b }) => b)));
+function syncPresets() { for (const { p, b } of presets) { b.hidden = !hit('Model Presets ' + p.name); b.ariaPressed = encode({ ...p.build, hand: S.hand }) === encode(S); } shelf.hidden = presets.every(({ b }) => b.hidden); }
+
 const panes = SECTIONS.map(([title]) => {
-  const sum = el('span'), d = el('details', { id: 's-' + slug(title), open: title === 'Model' }, el('summary', {}, el('h2', { textContent: title }), sum), ...groups.filter(p => p.title === title).map(p => p.box));
+  const sum = el('span'), d = el('details', { id: 's-' + slug(title), open: title === 'Model' }, el('summary', {}, el('h2', { textContent: title }), sum), ...title === 'Model' ? [shelf] : [], ...groups.filter(p => p.title === title).map(p => p.box));
   const tab = el('button', { type: 'button', textContent: title.split(' & ')[0], onclick: () => { d.open = true; d.scrollIntoView(); d.firstChild.focus({ preventScroll: true }); } });
   $('#sections').append(d); $('#nav div').append(tab);
-  return { d, tab, sync() { d.hidden = !groups.some(p => p.title === title && !p.box.hidden); tab.disabled = d.hidden; sum.textContent = HEADS[title].map(ids => ids.split('|').map(id => GROUPS.find(g => g.id === id)).find(g => visible(g, S))).filter(g => g && S[g.id] !== 'none').map(g => nameOf(g).replace(/ \(.*/, '')).join(', '); } };
+  return { d, tab, sync() { d.hidden = !groups.some(p => p.title === title && !p.box.hidden) && (title !== 'Model' || shelf.hidden); tab.disabled = d.hidden; sum.textContent = HEADS[title].map(ids => ids.split('|').map(id => GROUPS.find(g => g.id === id)).find(g => visible(g, S))).filter(g => g && S[g.id] !== 'none').map(g => nameOf(g).replace(/ \(.*/, '')).join(', '); } };
 });
 function spy() {
   const y = $('#nav').getBoundingClientRect().bottom + 16, on = panes.findLast(p => !p.d.hidden && p.d.getBoundingClientRect().top <= y) || panes[0];
@@ -111,6 +116,7 @@ $('#find').oninput = e => {
 $('#panel').onsubmit = e => e.preventDefault();
 
 function sync() {
+  syncPresets();
   likeWoods(); groups.forEach(p => p.sync()); panes.forEach(p => p.sync()); spy();
   $('#specs').replaceChildren(...specs(S).map(([t, rows]) => el('section', {}, el('h3', { textContent: t }), el('dl', {}, ...rows.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b })))))));
 }

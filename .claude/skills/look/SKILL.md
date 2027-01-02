@@ -44,6 +44,7 @@ Judge the pictures, don't just take them. Go close, look at front, back and edge
 | Anything | `node test.mjs` |
 | Options, woods, finishes, parts | `node .claude/skills/look/sweep.mjs <group ids>`, without ids for all of them (about three minutes). It starts six copies of the model; put `N=3` in front if the computer is busy. `WITH='relic=heavy'` in front adds that to every build. `sweep.mjs random` tries 400 random combinations, for faults that need several options at once |
 | The page, camera, mouse or export | `node .claude/skills/look/page-test.mjs`, or only some of `start drag touch export` |
+| A preset, or the look of the guitar in general | `node .claude/skills/look/presets.mjs <ids>`, which retakes `presets/<id>.jpg` for the page and the README |
 | The opening build or the look of the page | `node .claude/skills/look/preview.mjs`, which retakes `preview.jpg` for the README |
 
 `LIVE=1` in front of page-test.mjs tests the published site instead of these files.
