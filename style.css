@@ -139,7 +139,7 @@ dt { color: var(--dim); } dd { margin: 0; overflow-wrap: anywhere; }
 #about { display: block; padding: clamp(28px, 5vw, 64px) clamp(20px, 3vw, 56px); }
 #about h1 { font-size: clamp(34px, 5vw, 52px); text-align: center; margin-bottom: clamp(24px, 4vw, 56px); }
 #about section { display: grid; grid-template-columns: 1fr 1fr; gap: 32px clamp(28px, 5vw, 72px); align-items: center; }
-#about h2 { font-size: 30px; text-wrap: balance; } #about p { font-size: 17px; line-height: 1.6; max-width: 56ch; }
+#about h2 { font-size: 30px; text-wrap: balance; } #about p + h2 { margin-top: 32px; } #about p { font-size: 17px; line-height: 1.6; max-width: 56ch; }
 .back { display: inline-block; margin-top: 10px; padding: 10px 18px; border-radius: 3px; background: var(--ink); color: var(--panel); text-decoration: none; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .three img { display: block; width: 100%; height: auto; border-radius: 3px; }
 #contact { padding: 40px clamp(20px, 3vw, 56px); background: var(--stage); border-top: 1px solid var(--line); } :is(#about, #contact) > * { max-width: 1128px; margin-inline: auto; }
