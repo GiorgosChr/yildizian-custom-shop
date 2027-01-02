@@ -188,9 +188,14 @@ async function boot() {
 }
 
 // ---- buttons ----
-let dark = true;
+// kept for the About page and the way back from it; a browser that blocks storage opens with the defaults
+const visit = (key, value) => { try { return value === undefined ? sessionStorage[key] : sessionStorage[key] = value; } catch { } };
+addEventListener('pagehide', () => visit('build', encode(S)));
+// the logo: back to the opening guitar, seen as at the start, without loading the page again
+$('#home').onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); $('#find').value = ''; $('#find').dispatchEvent(new Event('input')); $('#reset').click(); viewer?.view('hero'); scrollTo(0, 0); };
+let dark = visit('theme') !== 'light';
 function theme() { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; $('#theme').textContent = dark ? 'Light' : 'Dark'; viewer?.setBackground(dark ? 'dark' : 'light'); }
-$('#theme').onclick = () => { dark = !dark; theme(); };
+$('#theme').onclick = () => { dark = !dark; visit('theme', dark ? 'dark' : 'light'); theme(); };
 $('#link').onclick = () => { commit(); navigator.clipboard.writeText(location.href).then(() => say('Link copied'), () => say('Copy the address from the address bar to share this build')); };
 $('#toSheet').onclick = () => $('#sheet').scrollIntoView();
 $('#print').onclick = () => print();

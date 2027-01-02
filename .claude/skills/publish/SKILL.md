@@ -19,7 +19,7 @@ Only when the owner asks. A push to `main` is public within about a minute. A re
 6. **Check the live site.** The first command prints nothing when every file is up to date; GitHub's cache can lag by up to ten minutes.
 
    ```sh
-   git ls-files index.html style.css icon.svg js tex links presets preview.jpg | while read -r f; do curl -s "https://giorgoschr.github.io/yildizian-custom-shop/$f" | cmp -s - "$f" || echo "differs: $f"; done
+   git ls-files index.html about.html style.css icon.svg js tex links presets preview.jpg | while read -r f; do curl -s "https://giorgoschr.github.io/yildizian-custom-shop/$f" | cmp -s - "$f" || echo "differs: $f"; done
    LIVE=1 node .claude/skills/look/page-test.mjs
    ```
 7. **Release, if asked.** Take the next number after `gh release list`; the note is one line on what changed.

@@ -66,6 +66,9 @@ Most of it was settled on the headless site and holds here too. Keep to it unles
 **The page**
 - Dark for everyone, whatever the visitor's system is set to. The Light button lasts for that visit.
 - It opens with `START` in `js/data.js`, a copy of one of Yildizian's own guitars: [the baritone Tele](https://www.instagram.com/yildizianguitars/p/DQBy0GhiAMA/), as the owner asked, with its forearm contour and its curved headstock. One of the light panels (`BOXES` in scene.js) is there so that the contour shows in the opening view. `preview.jpg` in the README shows the same build.
+- The logo in the corner goes back to the opening guitar. Undo brings the visitor's own one back.
+- The button with two lines beside it opens the menu: the builder and About.
+- `about.html` follows the About page of gandkinstruments.com, without services, prices and reviews: a short text, three preset pictures, both Instagram profiles, location, opening hours and a Google map. The profiles and the map are live frames from Instagram and Google, loaded when scrolled to. Address, phone and hours are copied from gandkinstruments.com. app.js hands it the theme and the build through `sessionStorage`, so the way back keeps the guitar. Its logo is a copy of the path in logos.js, which would load three.js.
 - Presets: a strip of whole guitars at the top of the panel (`PRESETS` in data.js), one for every complete instrument Yildizian show on their Instagram, no repairs, and for the Boden the opening build of the headless site. Loading one replaces the whole build except left or right-handed; picking a body shape still keeps woods and finish.
 - The search finds every option, also those that need another body or a headless neck first. It says what it will change (`wayTo` in data.js).
 - Dragging sideways turns the guitar. Dragging up or down tilts it, or moves along it once zoomed in.

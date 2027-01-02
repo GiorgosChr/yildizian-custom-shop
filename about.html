@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About | Yildizian Custom Shop</title>
+<meta name="description" content="Yildizian Guitars: custom made guitars and basses, handcrafted in Cyprus.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module">
+  // the theme and the guitar of this visit, kept by app.js
+  try { document.documentElement.dataset.theme = sessionStorage.theme || 'dark'; if (sessionStorage.build) for (const a of document.querySelectorAll('.back, #menu [href="./"]')) a.href = './#' + sessionStorage.build; } catch {}
+</script>
+</head>
+<body class="page">
+  <header>
+    <div class="brand">
+      <button type="button" id="tabs" popovertarget="menu" aria-label="Menu"><i></i><i></i></button>
+      <nav id="menu" popover aria-label="Pages"><a href="./">Guitar builder</a><a href="about.html" aria-current="page">About</a></nav>
+      <a id="home" href="./" aria-label="Yildizian Custom Shop" title="To the opening guitar"><svg id="logo" viewBox="0 0 2000 508" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M7 438 16 426 21 421 29 417 74 398 88 395 99 395 177 412 294 456 355 461 364 440 366 431 364 309 358 307 352 307 348 308 342 311 321 325 233 379 215 375 205 361 202 353 198 339 196 322 189 226 188 55 180 50 175 47 169 45 159 44 134 44 119 45 107 47 81 55 76 51 119 21 178 5 195 5 215 9 227 14 249 26 256 51 258 64 257 259 257 268 260 280 269 308 290 316 337 292 344 288 351 282 357 275 362 268 365 261 367 252 368 241 369 89 370 70 369 60 363 50 338 46 326 45 314 45 292 49 287 42 332 14 337 12 344 11 365 9 385 11 415 17 424 20 430 25 434 31 439 41 441 50 441 59 440 83 437 360 432 429 429 438 425 445 363 487 355 492 343 496 328 499 306 503 292 504 280 503 224 491 91 440 82 437 66 436zM648 417 630 405 627 402 625 398 616 336 621 51 623 47 625 44 677 9 731 12 734 21 695 44 690 66 680 336 681 349 685 362 689 370 698 383zM753 381 748 358 747 346 750 193 827 142 870 155 875 141 876 134 876 125 874 115 858 50 903 11 959 14 959 22 923 44 946 152 964 160 974 162 984 162 996 161 1061 144 1073 151 1077 186 1072 350 1074 358 1076 366 1089 382 1038 413 1025 408 1020 404 1016 398 1007 342 1010 194 1009 190 1003 185 953 194 952 227 951 239 933 327 929 337 922 348 909 365 900 374 894 378 830 412 823 414 812 412 787 402 775 396zM532 32 538 45 540 55 540 68 536 78 497 127 489 133 469 142 463 127 460 118 459 107 460 85 484 71 495 64 501 57 512 42 517 37 523 34zM1010 141 1007 81 1030 68 1040 61 1056 42 1062 37 1068 34 1077 33 1084 51 1085 60 1084 68 1081 76 1078 85 1074 92 1063 106 1045 121 1034 128zM1358 137 1358 84 1407 54 1414 49 1427 35 1434 35 1440 46 1440 52 1439 58 1436 72 1433 82 1429 92 1423 101 1412 112 1395 123 1382 129zM1964 450 1953 454 1943 456 1935 455 1927 453 1920 450 1914 444 1910 436 1907 428 1907 423 1910 191 1909 187 1906 179 1886 167 1873 163 1866 163 1860 163 1848 169 1844 187 1843 195 1838 347 1840 356 1843 365 1846 371 1856 382 1839 394 1829 392 1821 393 1813 396 1793 410 1776 394 1773 389 1771 384 1771 184 1760 173 1733 173 1738 163 1810 134 1815 133 1821 134 1836 139 1843 140 1854 138 1874 133 1883 132 1899 132 1916 134 1933 137 1947 141 1956 146 1976 157 1978 254 1973 396 1974 406 1978 414 1983 419 1993 427 1974 444zM504 416 491 408 484 402 480 394 468 338 470 179 531 138 584 138 588 142 586 148 582 152 575 156 557 160 549 163 544 167 539 174 536 323 536 341 538 351 541 361 545 368 555 382zM1007 476 1012 469 1066 437 1077 435 1113 432 1123 433 1131 434 1246 468 1254 380 1254 289 1227 277 1214 274 1146 281 1196 235 1206 223 1224 200 1166 190 1153 187 1144 183 1138 179 1129 168 1173 138 1243 158 1326 149 1325 155 1267 196 1227 237 1302 251 1313 256 1320 261 1322 264 1322 366 1313 448 1250 494 1237 499 1215 503 1198 503 1183 500 1114 476 1095 471 1082 471zM1380 423 1369 412 1363 405 1358 394 1355 384 1358 187 1410 153 1474 144 1478 150 1473 157 1467 162 1457 167 1429 175 1422 365 1423 370 1425 375 1437 391zM1484 402 1479 382 1478 372 1484 300 1567 240 1573 239 1584 239 1606 244 1612 227 1614 218 1614 196 1604 185 1596 180 1582 177 1556 176 1543 178 1516 183 1514 177 1536 164 1547 159 1613 145 1625 145 1641 148 1664 154 1675 160 1684 170 1687 178 1685 249 1721 259 1714 268 1709 272 1704 275 1689 279 1686 291 1681 364 1685 372 1698 390 1637 418 1610 398 1555 418 1542 420 1525 419 1510 416 1501 412zM855 368 868 351 871 343 874 333 876 317 886 205 881 199 878 197 819 184 816 187 815 190 812 338 816 344 826 355 834 359zM1553 279 1547 312 1547 373 1558 385 1566 389 1577 391 1600 391 1607 382 1611 371 1609 298 1601 290 1591 286 1581 284z"/></svg><span aria-hidden="true">Custom Shop</span></a>
+    </div>
+  </header>
+  <main id="about">
+    <h1>About</h1>
+    <section>
+      <div>
+        <h2>Custom made guitars and basses, handcrafted in Cyprus</h2>
+        <p>Yildizian Guitars builds electric guitars and basses by hand: shapes and headstocks of its own, and its own take on the classics.</p>
+        <p>They come from the workshop of G&amp;K Instruments, the guitar and bass specialists in Nicosia since 2015.</p>
+        <p>The Custom Shop is the place to try out ideas for one. Choose the body, woods, finish, neck, pickups and hardware, look at the guitar from every side, then save pictures, a link or a build sheet.</p>
+        <a class="back" href="./">Open the guitar builder</a>
+      </div>
+      <div class="three"><img src="presets/tele-black.jpg" width="480" height="1080" alt="Black baritone guitar with a Telecaster-style body"><img src="presets/y3.jpg" width="480" height="1080" alt="Seven-string guitar with a three-piece body of dark and light wood"><img src="presets/y4.jpg" width="480" height="1080" alt="Sunburst bass"></div>
+    </section>
+    <section class="feeds" aria-labelledby="feedsTitle">
+      <h2 id="feedsTitle">On Instagram</h2>
+      <iframe title="Yildizian Guitars on Instagram" src="https://www.instagram.com/yildizianguitars/embed/" loading="lazy"></iframe>
+      <iframe title="G&amp;K Instruments on Instagram" src="https://www.instagram.com/gandk.instruments/embed/" loading="lazy"></iframe>
+    </section>
+  </main>
+  <section id="contact" aria-labelledby="contactTitle">
+    <h2 id="contactTitle">Visit and contact</h2>
+    <div>
+      <address><h3>Location</h3>G&amp;K Instruments<br>2D Christodoulou Sozou<br>1097 Lefkosia (Nicosia), Cyprus<br><a href="https://www.google.com/maps/search/?api=1&amp;query=G%26K%20Instruments%2C%202D%20Christodoulou%20Sozou%2C%201097%20Nicosia%2C%20Cyprus">Open in Google Maps</a></address>
+      <div><h3>Phone and e-mail</h3><a href="tel:+35794042104">+357 94042104</a><br><a href="mailto:info@gandkinstruments.com">info@gandkinstruments.com</a></div>
+      <div><h3 id="hours">Opening hours</h3><table aria-labelledby="hours"><tr><th scope="row">Monday to Friday</th><td>09:00 – 13:30<br>15:00 – 18:30</td></tr><tr><th scope="row">Saturday</th><td>10:00 – 14:00</td></tr></table></div>
+      <nav id="links" aria-label="Yildizian Guitars and G&amp;K Instruments">
+        <a href="https://www.instagram.com/yildizianguitars/" title="Yildizian Guitars on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6"/><circle cx="12" cy="12" r="4.4"/><circle cx="17.3" cy="6.7" r=".7" class="dot"/></svg><span>yildizianguitars</span></a>
+        <a href="https://www.instagram.com/gandk.instruments/" title="G&amp;K Instruments on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6"/><circle cx="12" cy="12" r="4.4"/><circle cx="17.3" cy="6.7" r=".7" class="dot"/></svg><span>gandk.instruments</span></a>
+        <a href="https://www.gandkinstruments.com/" title="Website of G&amp;K Instruments"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><path d="M2.6 12h18.8M12 2.6c5.6 5.6 5.6 13.2 0 18.8M12 2.6c-5.6 5.6-5.6 13.2 0 18.8"/></svg><span>gandkinstruments.com</span></a>
+      </nav>
+    </div>
+    <iframe class="map" title="Map: G&amp;K Instruments in Nicosia" src="https://www.google.com/maps?q=G%26K%20Instruments%2C%202D%20Christodoulou%20Sozou%2C%201097%20Nicosia%2C%20Cyprus&amp;z=16&amp;output=embed" loading="lazy" allowfullscreen></iframe>
+  </section>
+  <footer><a href="CREDITS.md">Credits</a></footer>
+</body>
+</html>
