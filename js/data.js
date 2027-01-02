@@ -43,10 +43,13 @@ W('White Veneer', '#efe7d6', '#ddd0b8', { ...MAPLE });
 W('Banded Ebony', '#6b4330', '#14100e', { ring: [3.4, 1, .8, .5], cut: [955, 420, .5, 4], jitter: .12, pore: [.15, 3, .12, 0], p: '#120d0b', c: '#110e0c', streak: [1, 3.4], fibre: .1 });
 W('Golden Rosewood', '#a5713f', '#6b4224', { ring: [5.5, .5, 1.6, .7], line: [.5, .2], cut: 'rift', jitter: .14, pore: [.7, 7, .15, 0, .55], p: '#33190d', c: '#3a2016', streak: [.75, 4.5], web: [.25, 5], fibre: .1 });
 
+// The body of one of the owner's, after photos
+W('Figured Rosewood', '#9c512c', '#3e1a0d', { ring: [11, .9, 3.4, .9], line: [1, 1.2], cut: [108, 36, .05, 8], jitter: .35, pore: [.5, 4, .2, 0, .6], p: '#1f0e09', c: '#1c0c08', streak: [.7, 16], web: [.3, 7], fibre: .08 });
+
 // Photographed woods: the photos are listed in wood-photos.js
 W('Maple / Pinstriped Walnut Stripe', '#e3cfae', '#c9ae82');
 
-export const BODY_WOODS = woodOpts(['Alder', 'Basswood', 'Swamp Ash', 'Ash', 'Mahogany', 'Poplar']);
+export const BODY_WOODS = woodOpts(['Alder', 'Basswood', 'Swamp Ash', 'Ash', 'Mahogany', 'Poplar', 'Figured Rosewood']);
 export const TOP_WOODS = woodOpts(['Flamed Maple', 'Quilted Maple', 'Spalted Maple', 'Flamed Spalted Maple', 'Maple', 'Poplar Burl']);
 export const BOARD_WOODS = woodOpts(['Ebony', 'Ebony (Less Colour Variation)', 'Royal Ebony', 'Palemoon Ebony', 'Rosewood', 'Maple', 'Birdseye Maple', 'Flamed Maple', 'Roasted Maple', 'Roasted Birdseye Maple', 'Roasted Flamed Maple']);
 
@@ -156,6 +159,9 @@ const paints = s => s.finish !== 'natural', filled = s => /^(solid|metal)$/.test
 const bridgeOf = s => BRIDGES.find(b => b.id === s.bridge) || {};
 const guarded = s => FENDER.test(s.shape);      // has a pickguard
 export const rearRouted = s => s.shape === 'telecaster' ? s.cavity === 'back' : !guarded(s) || s.guard === 'none';      // controls go in from the back, under a cover
+// The woods of the body: the main one, then the treble side and the centre where they are pieces of their own
+const PIECES = [{ id: 'same', name: 'Same as body wood', from: 'body' }, ...BODY_WOODS];
+export const bodyWoods = s => [s.body, ...[s.pieces !== '1-piece' && s.treble, s.pieces === '3-piece' && s.mid].map(w => !w || w === 'same' ? s.body : w)];
 const G = (id, label, ui, opts, x = {}) => ({ id, label, ui, opts: typeof opts === 'string' ? L(opts) : opts, ...x });
 export const SECTIONS = [
   ['Model', [
@@ -171,11 +177,13 @@ export const SECTIONS = [
   ['Body', [
     G('body', 'Body wood', 'wood', BODY_WOODS, { def: 'alder' }),
     G('pieces', 'Body blank', 'chips', [{ id: '1-piece', name: '1-piece' }, { id: 'standard-2-piece', name: '2-piece' }, { id: '3-piece', name: '3-piece' }], { def: 'standard-2-piece' }),
+    G('mid', 'Centre piece', 'wood', PIECES, { when: s => s.pieces === '3-piece', hint: 'The body wood above is the bass side, and every piece without a wood of its own.' }),
+    G('treble', 'Treble-side piece', 'wood', PIECES, { when: s => s.pieces !== '1-piece' }),
     G('topType', 'Top', 'chips', [{ id: 'veneer', name: 'Veneer (0.6 mm)' }, { id: 'half', name: 'Laminate cap (1/4")' }, { id: 'none', name: 'No top (body wood)' }], { def: 'veneer', hint: 'The thickness shows on the sides, unless they are painted.' }),
     G('top', 'Veneer / top wood', 'wood', TOP_WOODS, { def: 'flamed-maple', when: hasTop }),
     G('grade', 'Figure grade', 'chips', 'Standard; 5A; 7A', { when: hasTop, def: '5a' }),
     G('match', 'Top layout', 'chips', 'Bookmatched; Single piece; Chevron', { when: hasTop }),
-    G('ash', 'Ash treatment', 'chips', 'None; Antique Ash; Blacked Out Ash; Summer Ash', { when: s => /ash$/.test(s.body) }),
+    G('ash', 'Ash treatment', 'chips', 'None; Antique Ash; Blacked Out Ash; Summer Ash', { when: s => bodyWoods(s).some(w => /ash$/.test(w)) }),
     G('edges', 'Body edges', 'chips', [{ id: 'original', name: 'As on the original' }, ...L('Beveled; Rounded; Sculpted')]),
     G('edgeSize', 'Edge size', 'range', null, { when: s => s.edges !== 'original', def: 8, min: 2, max: 12 }),
     // how much the contours take off at the edge of the body, in mm
@@ -324,7 +332,7 @@ export const PRESETS = [
   ['boden', 'Boden-style, purple burl', '', 'shape=boden&strings=7&scale=26.5&body=poplar&pieces=1-piece&top=poplar-burl&finish=trans&trans=translucent-purple&cali=california&caliW=65&edge=black-burst&neckFin=tung-oil&overlay=top&headFin=painted-body-colour&board=palemoon-ebony&inlay=staggered-offset-rings&inlayMat=mother-of-pearl&nut=black-tusq&controls=1&hw=black&cover=match-body'],
   ['y1', 'Shape 1, red', 'DP1aNHKiMnN', BARE + '&shape=y1&finish=solid&solid=ferrari-red&board=ebony-less-colour-variation&inlayMat=mother-of-pearl&cover=mahogany'],
   ['y2', 'Shape 2, dark red', 'DWMLgGyiCmK', BARE + '&shape=y2&scale=27&finish=metal&metal=red-metallic&coat=satin-matte&board=ebony&inlayMat=mother-of-pearl&cover=maple'],
-  ['y3', 'Shape 3, natural', 'DejlTT8DWji', BARE + '&shape=y3&scale=26.5&body=mahogany&pieces=3-piece&finish=custom&customColor=#8c431d&customKind=translucent&coat=satin-matte&neck=5-piece-maple-ebony-rosewood-pinstriped&headFin=black&board=ebony-less-colour-variation&inlay=none-side-dots-only'],
+  ['y3', 'Shape 3, natural', 'DejlTT8DWji', BARE + '&shape=y3&scale=26.5&body=figured-rosewood&pieces=3-piece&mid=alder&finish=natural&coat=satin-matte&neck=5-piece-maple-ebony-rosewood-pinstriped&headFin=black&board=ebony-less-colour-variation&inlay=none-side-dots-only'],
   ['y4', 'Bass shape 1, sunburst', 'Dbszm0EDR8f', 'shape=y4&topType=none&hw=chrome&pieces=1-piece&finish=burst&burst=honey-burst&cali=none&edge=none&board=rosewood&inlayMat=mother-of-pearl'],
   ['y5', 'Bass shape 2, purple burst', 'Dc_QISFDXde', 'shape=y5&hw=black&top=poplar-burl&grade=standard&finish=burst&burst=purple-burst&cali=none&edge=none&neck=7-piece-maple-walnut-mahogany&board=ebony-less-colour-variation&inlay=none-side-dots-only'],
 ].map(([id, name, post, q]) => { const o = Object.fromEntries(new URLSearchParams(q.replace(/#/g, '%23'))); return { id, name, post, own: o, build: normalise({ ...MODELS[o.shape], ...o }) }; });

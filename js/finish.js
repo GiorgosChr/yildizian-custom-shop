@@ -1,6 +1,6 @@
 // Body finish as baked textures. Two passes per face: the bare wood (cached), then everything that is sprayed on it.
 import * as THREE from 'three';
-import { opt, cracked } from './data.js';
+import { opt, cracked, bodyWoods } from './data.js';
 import { BODY_T } from './layout.js';
 import { bake, keep, lru, getBakeRenderer } from './bake.js';
 import { WOOD_GLSL, woodUniforms, woodMaterial } from './woods.js';
@@ -66,7 +66,7 @@ vec3 onSide(vec2 p, out float under){ vec4 r = rim(p.x / len, 0); under = ${BODY
 
 // ---- pass 1: colour (alpha = roughness) and normal of the bare wood ----
 const BARE = WOOD_GLSL + COMMON + `
-uniform vec4 stripe[3]; uniform int lay, pieces, capped, ash; uniform float amt, neckHalf, capT;
+uniform vec4 stripe[3]; uniform int lay, pieces, capped, ash, ashy; uniform float amt, neckHalf, capT;
 void bake(vec2 p){
   vec2 q = p, aside = asideOf(face == 2 ? p.x / len : along(p)); float d = edgeAt(p).r, t = 1., z = 0., cut = 0., glue = 9., lean = 1., k = 1., black = -9., r; int slot = 0; vec3 P, c, n;
   if (face == 2) { vec3 o = onSide(p, cut); q = o.xy; z = o.z; cut += armAt(q); }
@@ -79,11 +79,11 @@ void bake(vec2 p){
     for (int i = 0; i < 3; i++) if (stripe[i].y > 0.) { if (f >= stripe[i].x && f < stripe[i].y) { slot = i + 2; if (stripe[i].z > 0.) black = stripe[i].z - abs(f - .5 * (stripe[i].x + stripe[i].y)) * neckHalf; } glue = min(glue, min(stripe[i].x > 0. ? abs(f - stripe[i].x) : 9., abs(f - stripe[i].y)) * neckHalf); }
   } else {
     float x = q.x; if (pieces == 1) x += 40.; else if (pieces == 2) { glue = abs(x); if (x > 0.) q.y += 260.; x += x < 0. ? 173. : 24.; } else { glue = abs(abs(x) - 50.); if (x > 50.) q.y += 260.; x += x < -50. ? 211. : x > 50. ? 331. : 0.; }
-    if (neckHalf > 0.) glue = abs(abs(q.x) - neckHalf); P = vec3(x, q.y, z);
+    if (pieces == 3 && abs(q.x) < 50.) slot = 6; else if (pieces > 1 && q.x > 0.) slot = 5; if (neckHalf > 0.) glue = abs(abs(q.x) - neckHalf); P = vec3(x, q.y, z);
   }
-  if (capped == 1 && slot < 2 && face != 1) glue = min(glue, abs(cut - capT));                    // glue line under the top
+  if (capped == 1 && face != 1) glue = min(glue, abs(cut - capT));                    // glue line under the top
   wood(slot, P, k, c, n, r); n.xy *= lean;
-  if (ash > 0 && slot == 0) { float l = dot(c, LUM), g = smoothstep(.6, .24, l); c = ash == 1 ? mix(vec3(.34, .29, .235) * (.7 + .5 * l), vec3(.075, .058, .046), g) : ash == 2 ? mix(vec3(.02, .021, .023), vec3(.004), g) : c * vec3(1.05, .9, .68); }
+  if (ash > 0 && (slot == 0 && (ashy & 1) > 0 || slot > 4 && (ashy >> (slot - 4) & 1) > 0)) { float l = dot(c, LUM), g = smoothstep(.6, .24, l); c = ash == 1 ? mix(vec3(.34, .29, .235) * (.7 + .5 * l), vec3(.075, .058, .046), g) : ash == 2 ? mix(vec3(.02, .021, .023), vec3(.004), g) : c * vec3(1.05, .9, .68); }
   c *= 1. - .24 * aside.y * aside.y * t * t; if (face == 2) n = normalize(vec3(dot(n.xy, vec2(-aside.y, aside.x)), n.x * .4, n.z));   // end grain is darker
   outColor = mix(c * (1. - .4 * smoothstep(.17, .05, glue)), vec3(.012), smoothstep(-.07, .07, black)); outAlpha = r; outNormal = n * .5 + .5;
 }`;
@@ -207,11 +207,11 @@ function plan(s, face) {
 const regionOf = (face, g) => face === 2 ? [0, 0, g.len, BODY_T] : g.region;
 const bareWoods = lru(5), painted = {}, mats = Object.fromEntries(FACES.map(n => [n, new THREE.MeshPhysicalMaterial({ name: 'finish ' + n })]));
 function bareWood(s, L, g, face, F, bindW, bindH) {
-  const onyx = F.mode === 'onyx', body = onyx ? 'swamp-ash' : s.body, top = onyx ? 'swamp-ash' : s.top, neck = face === 1 && s.joint === 'neck-through' ? opt(s, 'neck') : null, stripes = neck?.stripes || [], capped = +(s.topType !== 'none' && face !== 1);
+  const onyx = F.mode === 'onyx', [body, treble, mid] = onyx ? Array(3).fill('swamp-ash') : bodyWoods(s), ashy = [body, treble, mid].reduce((a, w, i) => a | /ash$/.test(w) << i, 0), top = onyx ? 'swamp-ash' : s.top, neck = face === 1 && s.joint === 'neck-through' ? opt(s, 'neck') : null, stripes = neck?.stripes || [], capped = +(s.topType !== 'none' && face !== 1);
   const u = { face, bindW, bindH, capped, lay: ['bookmatched', 'single-piece', 'chevron'].indexOf(s.match), pieces: +s.pieces.match(/\d/)[0], edges: surface.edgesOf(s),
     capT: Math.max(s.topType === 'half' ? 6.35 : .6, /natural-top/.test(s.binding) ? Math.max(bindH, surface.topDrop(s)) + .1 : 0),      // a natural binding needs a top that deep
-    amt: { standard: .75, '5a': 1.05, '7a': 1.35 }[s.grade], neckHalf: neck ? L.halfAt(0) : 0, ash: onyx || !/ash$/.test(body) ? 0 : ['none', 'antique-ash', 'blacked-out-ash', 'summer-ash'].indexOf(s.ash) };
-  const ids = neck ? [body, neck.wood, ...stripes.map(t => t[0])] : [body, top];
+    amt: { standard: .75, '5a': 1.05, '7a': 1.35 }[s.grade], neckHalf: neck ? L.halfAt(0) : 0, ashy, ash: onyx || !ashy ? 0 : ['none', 'antique-ash', 'blacked-out-ash', 'summer-ash'].indexOf(s.ash) };
+  const ids = neck ? [body, neck.wood, ...stripes.map(t => t[0])] : [body, top]; ids[5] = treble; ids[6] = mid;
   return bareWoods(JSON.stringify([ids, u, stripes, face === 1 ? '' : g.key]), () => bake({ region: regionOf(face, g), ppm: PPM, maps: ['color', 'normal'], key: 'bare wood', frag: BARE, uniforms: { ...woodUniforms(ids), ...g.uniforms, ...u, stripe: [0, 1, 2].map(i => new THREE.Vector4(stripes[i]?.[1] || 0, stripes[i]?.[2] || 0, stripes[i]?.[3] || 0, 0)) } }));
 }
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'specularIntensityMap', 'clearcoatMap', 'clearcoatNormalMap'];
@@ -227,7 +227,7 @@ const surfaceOf = (F, coat, full, b, normalMap, { age = 0, only } = {}) => {
 const cracks = (s, F, coat, rear) => { const on = /^(solid|metal)$/.test(F.mode) && cracked(s, rear), o = opt(s, 'under'); return { on, uniforms: { look: new THREE.Vector3(...baseOf(F, coat)), crack: +on, gapC: lin(on ? o.c[0] : '#fff'), gapM: on && o.type === 'metal' ? .85 : 0 } }; };
 
 // State keys the body finish depends on
-export const FINISH_KEYS = ['shape', 'joint', 'guard', 'jack', 'finish', 'trans', 'burst', 'solid', 'metal', 'sparkle', 'special', 'customColor', 'customKind', 'cali', 'caliW', 'edge', 'edgeW', 'splat', 'splatStyle', 'flake', 'flakeStyle', 'coat', 'rear', 'crack', 'under', 'relic', 'topType', 'top', 'body', 'grade', 'match', 'pieces', 'ash', 'edges', 'binding', 'joint', 'neck'];
+export const FINISH_KEYS = ['shape', 'joint', 'guard', 'jack', 'finish', 'trans', 'burst', 'solid', 'metal', 'sparkle', 'special', 'customColor', 'customKind', 'cali', 'caliW', 'edge', 'edgeW', 'splat', 'splatStyle', 'flake', 'flakeStyle', 'coat', 'rear', 'crack', 'under', 'relic', 'topType', 'top', 'body', 'grade', 'match', 'pieces', 'mid', 'treble', 'ash', 'edges', 'binding', 'joint', 'neck'];
 let last;
 // The three materials are persistent: calling this again after an option changed updates them in place, no geometry rebuild needed.
 // top/back uv: planar 0..1 over L.FRAME (u = (x - x0) / w, v = (Y - y0) / h, same for the back), with the rounded edge unrolled outwards. side uv: u = distance along L.outline 0..1, v = 0 at the back face .. 1 at the top face
@@ -236,7 +236,7 @@ export function bodyMaterials(s, L) {
   const [bind, w = 0, bindH = 0, bindHex] = BIND[s.binding] || [0], bindW = w || surface.edgeWidth(s);
   FACES.forEach((name, face) => {
     const { F, cali, edge } = plan(s, face), coat = coatOf(s, !face), wood = bareWood(s, L, g, face, F, bindW, bindH), plainRear = face && s.rear !== 'match-top-with-bursts', splat = plainRear || s.splat === 'none' ? 0 : s.splatStyle === 'textured' ? 2 : 1, flake = face || s.flake === 'none' ? 0 : s.flakeStyle === 'artistry' ? 2 : 1, crack = cracks(s, F, coat, face), wear = spotsOf(L, s.relic), { age } = wear, rim = plan(s, 2).F, dipM = face || !g.uniforms.dip.z || rim.mode === F.mode && rim.c[0] === F.c[0] ? 0 : rim.mode === 'natural' ? 1 : 2, full = TEXTURED.includes(F.mode) || flake > 0 || splat === 2 || crack.on || age > 0,
-      woody = MODES.indexOf(F.mode) < 6, pores = woody ? 1 : !/ash$|mahogany/.test(face || s.topType === 'none' ? s.body : '') ? 0 : coat === 'gloss' ? .12 : .55;      // pores: how far the grain shows in the surface
+      woody = MODES.indexOf(F.mode) < 6, pores = woody ? 1 : !/ash$|mahogany/.test(face || s.topType === 'none' ? bodyWoods(s).join() : '') ? 0 : coat === 'gloss' ? .12 : .55;      // pores: how far the grain shows in the surface
     const old = painted[name], b = painted[name] = bake({ region: regionOf(face, g), ppm: PPM, maps: full ? ['color', 'normal', 'orm'] : ['color'], key: age ? 'relic' : 'finish', frag: age ? '#define RELIC\n' + FINISH : FINISH, into: old, uniforms: { ...g.uniforms, dipM, dipC: lin(rim.c[0] || '#fff'), ...colours(F), ...crack.uniforms, ...age && { ...wear, gloss: +(coat === 'gloss'), opaque: +!woody, soft: woody && /raw|oil/.test(coat) ? 9 : .09, grime: 1 }, pores, dyed: 1, face, woodC: wood.color, woodN: wood.normal, cali: CALI.indexOf(cali), edge: EDGE.indexOf(edge), caliW: +s.caliW, edgeW: +s.edgeW, wet: WET[coat], bind, bindW, bindH, bindC: lin(bindHex || '#fff'), splat, splatC: lin(splat ? opt(s, 'splat').c[0] : '#fff'), flake, flakeC: lin(flake ? opt(s, 'flake').c[0] : '#fff') } });
     if (old && old.rt !== b.rt) old.dispose();
     set(mats[name], { ...surfaceOf(F, coat, full, b, pores ? wood.normal : null, wear), normalScale: full ? 1 : pores });

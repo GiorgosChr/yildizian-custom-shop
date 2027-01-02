@@ -142,7 +142,7 @@ function draw(id) {
 const on = (nz, x = 90, y = 60) => [[-x, y, nz < 0 ? -44 : 0, nz], [x, y, nz < 0 ? -44 : 0, nz]], onBack = test => test.test(S.rear) ? 0 : 1, ends = nz => [[0, L.top, 0, nz], [0, L.bottom, 0, nz]], fret = (f, nz = 1, nx = 0) => [[nx * L.nut.half, L.fretAt(f, 0), 8, nz, nx]];
 const LOOK = [
   ['inst shape build hand', 'hero', () => ends(0)], ['strings scaleType scale multi frets', 'front', () => ends(1)],
-  ['joint', 'heel', () => [[0, L.end + 40, -30, -1]], 1300], ['body pieces ash', 'back', () => on(S.topType === 'none' ? 0 : -1)], ['relic', 'front', () => on(0)],
+  ['joint', 'heel', () => [[0, L.end + 40, -30, -1]], 1300], ['body pieces mid treble ash', 'back', () => on(S.topType === 'none' ? 0 : -1)], ['relic', 'front', () => on(0)],
   ['topType top grade match splat splatStyle flake flakeStyle guard', 'front', () => on(1)], ['edges edgeSize binding fhole', 'body', () => on(1), 1500], ['armCut', 'arm', () => [[-125, -60, -6, 1, -1]], 1500], ['bellyCut', 'belly', () => [[-112, 100, -40, -1, -1]], 1500],
   ['finish trans burst solid metal sparkle special customColor customKind', 'front', () => on(onBack(/^match-top/))], ['crack under', () => S.crack === 'back' ? 'back' : 'front', () => on(S.crack === 'back' ? -1 : 1)], ['coat', () => /body/.test(S.coat) ? 'back' : 'front', () => on(/body/.test(S.coat) ? -1 : onBack(/^match-top/))], ['cali caliW edge edgeW', 'front', () => on(onBack(/with-bursts/))],
   ['rear cover', 'back', () => on(-1)], ['tremCover', 'back', () => [[0, 36, -44, -1]]],
